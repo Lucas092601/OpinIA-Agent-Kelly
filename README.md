@@ -97,11 +97,14 @@ Elegir el LLM con `LLM_PROVEEDOR` en `.env`:
 
 | `LLM_PROVEEDOR` | Costo | Qué completar |
 |---|---|---|
-| `gemini` (por defecto) | Gratis dentro de los límites del plan gratuito | `GEMINI_API_KEY` (crear en https://aistudio.google.com/apikey) y `GEMINI_MODEL` |
+| `gemini` (por defecto) | Gratis dentro de los límites del plan gratuito | `GEMINI_API_KEY` (crear en https://aistudio.google.com/apikey) y `GEMINI_MODEL`; opcional `GEMINI_MODELOS_RESPALDO` |
 | `openai` | De pago, requiere créditos | `OPENAI_API_KEY` y `OPENAI_MODEL` (`gpt-5.4-mini`) |
 | `ollama` | Gratis, se ejecuta en el equipo | `OLLAMA_MODEL` (modelo descargado con `ollama pull`); sin clave |
 
 Gemini y Ollama se usan por su API compatible con OpenAI (Chat Completions); OpenAI, por la Responses API.
+Si el modelo de Gemini u Ollama está saturado o no disponible (error 5xx, 404, 429 o tiempo agotado), el backend prueba
+los modelos de `GEMINI_MODELOS_RESPALDO` / `OLLAMA_MODELOS_RESPALDO` (separados por comas, hasta 3) y la traza indica
+cuál respondió. `.env.example` trae `gemini-3.5-flash-lite` con dos modelos de respaldo.
 En el plan gratuito de Gemini, Google puede usar el contenido enviado para mejorar sus productos: usar
 reseñas de ejemplo, no datos reales de clientes. `.env` está excluido de Git. La clave solo la lee el backend: no llega al navegador, no aparece en la traza
 y se oculta en los registros. Para comprobar la clave y el modelo **sin generar texto**:
@@ -199,7 +202,8 @@ Guion completo, preguntas probables y plan alternativo sin internet en [`docs/gu
 
 ## Limitaciones
 
-- Los cinco casos se aprobaron con Gemini `gemini-3.1-flash-lite` (7/7, ver `docs/matriz_pruebas.md`); para repetirlos hace falta una clave propia en `.env`.
+- Los cinco casos se aprobaron dos veces con Gemini real: con `gemini-3.1-flash-lite` y con `gemini-3.5-flash-lite` más
+  modelos de respaldo (7/7 cada vez, ver `docs/matriz_pruebas.md`); para repetirlos hace falta una clave propia en `.env`.
 - El plan gratuito de Gemini tiene límites de solicitudes por minuto y por día que fija Google.
 - El clasificador del primer parcial tiene F1 macro 0,604; algunas reseñas claras obtienen confianza baja
   (la de CP-01: negativo 39,1 %). El agente lo muestra en lugar de ocultarlo.
@@ -216,7 +220,7 @@ Guion completo, preguntas probables y plan alternativo sin internet en [`docs/gu
 | `503 · OpinIA Agent no está configurado` | El mensaje indica qué variable falta según `LLM_PROVEEDOR` (p. ej. `GEMINI_API_KEY`); completarla y reiniciar Uvicorn. |
 | Traza con `llm_autenticacion` usando Gemini | La clave de AI Studio no es válida: crear otra en https://aistudio.google.com/apikey. |
 | Traza con `llm_limite_solicitudes` usando Gemini | Se alcanzó el límite del plan gratuito: esperar un minuto (o al día siguiente si es el límite diario). |
-| Traza con `llm_tiempo_agotado` o `llm_error_proveedor` (503) usando Gemini | El plan gratuito está saturado: reintentar; usar `LLM_TIMEOUT_SECONDS=90` y `LLM_MAX_RETRIES=2`, o probar otro modelo de la lista de `--verificar`. |
+| Traza con `llm_tiempo_agotado` o `llm_error_proveedor` (503) usando Gemini | El modelo está saturado en el plan gratuito. Con `GEMINI_MODELOS_RESPALDO` en `.env` el backend prueba otro modelo automáticamente (aviso `llm_modelo_respaldo` en la traza). Si todos fallan, reintentar más tarde o poner en `GEMINI_MODEL` otro modelo de la lista de `--verificar` y reiniciar Uvicorn. |
 | Traza con `llm_solicitud_rechazada` usando Gemini u Ollama | El modelo rechazó el esquema: poner `LLM_FORMATO_SALIDA=json_object` en `.env` y reiniciar. |
 | Traza con `llm_conexion` usando Ollama | Ollama no está en ejecución: abrir la aplicación Ollama o ejecutar `ollama serve`. |
 | Traza con `llm_autenticacion` | Clave inválida o revocada: generar otra y actualizar `.env`. |

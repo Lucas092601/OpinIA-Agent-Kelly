@@ -9,7 +9,7 @@ Objetivo: demostrar en **60–75 segundos** y dejar unos 45 segundos para pregun
 2. Iniciar el backend y dejar la terminal abierta:
    `.\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000`
 3. Abrir `http://127.0.0.1:8000/` (la página carga Vue desde internet; abrirla antes deja la librería en caché).
-4. Verificar que el panel muestre el modelo configurado (p. ej. `gemini-3.1-flash-lite`) y «Clasificador: disponible».
+4. Verificar que el panel muestre el modelo configurado (p. ej. `gemini-3.5-flash-lite`) y «Clasificador: disponible».
 5. Pulsar «Nueva conversación» si hay mensajes anteriores.
 6. Tener abiertos en el editor `src/agente/router.py`, `src/agente/herramientas.py` y `docs/evidencias/`.
 
@@ -46,8 +46,9 @@ Resultados que se esperan (verificados con el pipeline real; el texto exacto del
 
 Decirlo con claridad: «No hay conexión con el proveedor; muestro evidencia previa y una ejecución simulada».
 
-1. Abrir `docs/evidencias/escenarios_reales.jsonl` y mostrar las **ejecuciones reales aprobadas**: líneas 15 a 21,
-   del 08/12/2026 a las 11:35 UTC con Gemini `gemini-3.1-flash-lite`, con `"aprobado": true`, el identificador de
+1. Abrir `docs/evidencias/escenarios_reales.jsonl` y mostrar las **ejecuciones reales aprobadas**: líneas 15 a 21
+   (08/12/2026, 11:35 UTC, Gemini `gemini-3.1-flash-lite`) y 22 a 28 (15:13 UTC, `gemini-3.5-flash-lite` con modelos
+   de respaldo), con `"aprobado": true`, el identificador de
    respuesta de Gemini y los tokens de cada llamada. Las líneas 1 a 14 son intentos rechazados (OpenAI sin créditos y
    un modelo de Gemini no disponible): sirven para mostrar el manejo de errores, no como demostración.
 2. Ejecutar la demostración **simulada** (no necesita internet; el pipeline es real):
@@ -87,6 +88,13 @@ y 20 solicitudes por minuto. Lo controla el backend, no el prompt.
 **¿Qué pasa si se cae el modelo de predicción? (CP-05)**
 El agente responde que no pudo obtener la predicción y no supone un resultado; registra `fallo_prediccion` y no
 hace la segunda llamada al LLM. Cuando el servicio vuelve, funciona normalmente.
+
+**¿Qué pasa si Gemini está saturado?**
+Si el modelo principal responde un error 5xx, 404 o 429, o agota el tiempo de espera, el backend prueba el siguiente modelo de
+`GEMINI_MODELOS_RESPALDO`. La traza muestra qué modelo respondió y el aviso `llm_modelo_respaldo`. Con una clave
+inválida o sin crédito no cambia de modelo, porque otro fallaría igual. Si todos fallan, el router responde `error` y
+el especialista usa el texto de respaldo del backend: nunca inventa un resultado. Pasó en la ejecución real de las
+15:13 UTC (líneas 22 y 28 del JSONL).
 
 **¿Por qué la reseña del producto roto solo tiene 39 %?**
 Es el modelo del primer parcial: F1 macro 0,60 y le cuesta la clase neutra. El agente no lo oculta: muestra

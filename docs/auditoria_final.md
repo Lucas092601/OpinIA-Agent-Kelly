@@ -65,6 +65,7 @@ se reemplazan por los resultados reales de la sección 4.
 | `a067a56` | Script de los cinco escenarios (real y simulado), `requirements.txt` y evidencia simulada. |
 | `ef10f6c` | La falta de créditos de OpenAI (429 `credit_balance_exhausted`) se informa como `llm_sin_credito`. |
 | `9f324a3` | LLM gratuito: `LLM_PROVEEDOR` = `gemini` (plan gratuito, por defecto), `openai` u `ollama`; adaptador Chat Completions con el mismo esquema y validación. |
+| `6ea8fc5` | Modelos de respaldo: si el modelo de Gemini u Ollama responde un error 5xx, 404 o 429, o agota el tiempo, se prueba el siguiente de `GEMINI_MODELOS_RESPALDO` / `OLLAMA_MODELOS_RESPALDO`; la traza muestra el modelo usado y el aviso `llm_modelo_respaldo`. 14 pruebas nuevas. |
 
 Las funciones del primer parcial (`/health`, `/preprocesar`, `/predecir`, `/metricas`, `/experimentos` y su interfaz)
 se conservan y sus pruebas originales siguen pasando sin modificaciones.
@@ -73,24 +74,31 @@ se conservan y sus pruebas originales siguen pasando sin modificaciones.
 
 | Verificación | Resultado | Evidencia |
 |---|---|---|
-| `pytest tests -v -rs` en la carpeta de trabajo | **162 aprobadas, 0 fallidas, 0 omitidas** (incluye las 2 pruebas que requieren el artefacto local de Kelly) | `docs/evidencias/pytest-final.txt` |
+| `pytest tests -v -rs` en la carpeta de trabajo | **176 aprobadas, 0 fallidas, 0 omitidas** (incluye las 2 pruebas que requieren el artefacto local de Kelly) | `docs/evidencias/pytest-final.txt` |
 | `pytest tests -q -rs` en un clon y entorno nuevos (commit `a067a56`) | **136 aprobadas, 2 omitidas** (mismas 2 pruebas; el artefacto no se versiona) | `docs/evidencias/instalacion-limpia.md` |
 | Pruebas JavaScript del primer parcial y del agente | Ambas OK | `docs/evidencias/pruebas-js.txt` |
 | Cinco casos con LLM simulado y pipeline real (`--modo simulado`) | 7/7 aprobados (CP-03 y CP-05 tienen dos pasos) | `docs/evidencias/escenarios_simulados.jsonl` |
 | Cinco casos con Gemini real (`--modo real`, `gemini-3.1-flash-lite`, 08/12/2026 11:35 UTC) | **7/7 aprobados.** Rutas, herramientas y cifras iguales a las del simulado; las predicciones vienen del pipeline (CP-01 negativo 39,1 %, CP-03b negativo 41,4 %) y CP-02 usa los valores de `metricas.json`. Cada línea guarda los identificadores de respuesta de Gemini y los tokens | `docs/evidencias/escenarios_reales.jsonl`, líneas 15 a 21 |
+| Cinco casos con Gemini real y modelos de respaldo (`gemini-3.5-flash-lite`, 08/12/2026 15:13 UTC, commit `6ea8fc5`) | **7/7 aprobados.** En CP-01 (router) y CP-05b (especialista) el modelo principal respondió `llm_error_proveedor` y contestó `gemini-flash-lite-latest`; la traza lo registra como `llm_modelo_respaldo`. Mismas rutas, herramientas y cifras que en la ejecución anterior (CP-01 negativo 39,1 %, CP-03b negativo 41,4 %, F1 macro 60,4 %). 11 respuestas de Gemini, 7710 tokens | `docs/evidencias/escenarios_reales.jsonl`, líneas 22 a 28 |
 | Intentos reales anteriores (se conservan) | OpenAI: **0/7**, clave y modelo verificados pero 429 `credit_balance_exhausted` / `insufficient_quota` (cuenta sin créditos). Gemini `gemini-2.5-flash`: **0/7**, 404 al generar (el modelo figura en el catálogo pero no responde). En ambos el agente respondió `error`, sin herramientas | `docs/evidencias/escenarios_reales.jsonl`, líneas 1 a 14 |
 | Consistencia de las cuatro vías de predicción | Mismo sentimiento y probabilidades en `/predecir`, el servicio, la herramienta y el agente | `test_consistencia_de_las_cuatro_vias` |
 | Interfaz | Verificada en el navegador integrado (escritorio y 375 px) con el LLM simulado y después con Gemini real (CP-01 y CP-02 desde los botones de ejemplo, traza «real · gemini gemini-3.1-flash-lite»), sin errores de consola | Sesión de QA del 08/12/2026 |
 | Instalación desde cero con las instrucciones del README | Correcta en un entorno nuevo (Python 3.15.2, 8 min 27 s de instalación) | `docs/evidencias/instalacion-limpia.md` |
 | Diagramas Mermaid (README e informe) | 4 de 4 se analizan y renderizan con Mermaid 11 | Verificación en el navegador integrado |
 
-De las 162 pruebas, 125 son nuevas del agente (2 agregadas tras el intento real y 22 para Gemini y Ollama); las 37 del primer parcial no se modificaron.
+De las 176 pruebas, 139 son nuevas del agente (2 agregadas tras el intento real, 22 para Gemini y Ollama y 14 para los modelos de respaldo); las 37 del primer parcial no se modificaron.
 
 **Corrección derivada del intento real.** OpenAI devolvió `code=credit_balance_exhausted` con
 `type=insufficient_quota`, y el adaptador solo reconocía `code=insufficient_quota`: mostraba «límite de
 solicitudes, inténtalo en unos segundos». Ahora `traducir_error_openai` revisa también `type` y los códigos de
 saldo (`CODIGOS_SIN_CREDITO`) y responde `llm_sin_credito`. Lo cubren 2 casos nuevos en `tests/test_llm_openai.py`
 y se comprobó con una llamada real mínima rechazada (sin tokens generados).
+
+**Corrección derivada del uso en la interfaz.** Después de la ejecución de las 11:35 UTC, `gemini-3.1-flash-lite`
+empezó a responder 503 (modelo saturado) y la interfaz quedaba en `error` o `completado_con_respaldo` tras esperar
+hasta 100 s. Se probaron los modelos del catálogo: varios respondían 503 y otros 404. El commit `6ea8fc5` cambia de
+modelo solo ante errores del modelo (5xx, 404, 429 o tiempo agotado), nunca ante clave inválida, falta de crédito o
+error de conexión; el modelo principal pasó a `gemini-3.5-flash-lite`, con `LLM_TIMEOUT_SECONDS=45` y `LLM_MAX_RETRIES=1`.
 
 ## 5. Auditoría Git y de secretos (Fase 15)
 
@@ -121,7 +129,7 @@ componente), **PENDIENTE** (no implementado o no cumple), **NO VERIFICABLE** (si
 | R5 | Validación de entradas y herramientas acotadas | COMPLETO | `src/agente/esquemas.py`; `orquestador.Presupuesto`; `router.validar_decision` | 13 casos 422, 16 decisiones inválidas, presupuesto 2 + 1, 429 | Pruebas aprobadas | — |
 | R6 | Registro de ruta, herramientas, resultados y errores | COMPLETO | `src/agente/registro.py`; `orquestador._registrar` | JSONL sanitizado por ejecución; traza en la respuesta | `test_registro_jsonl_completo_y_sanitizado`, fallo de escritura | — |
 | R7 | Al menos dos patrones agénticos | COMPLETO | Tool use: `herramientas.py`; Router y especialistas: `router.py`, `especialistas.py` | Ambos patrones ejercitados en los cinco casos con el LLM simulado y con Gemini real: router y especialista (2 llamadas) más una herramienta del registro cerrado | Simulado 7/7; real 7/7 | — |
-| R8 | Cinco casos reproducibles con evidencia | COMPLETO | `scripts/escenarios_agente.py`; `docs/matriz_pruebas.md` | `escenarios_simulados.jsonl` (7/7) y `escenarios_reales.jsonl` (líneas 15 a 21, 7/7) | Simulado APROBADO; real APROBADO con Gemini | — |
+| R8 | Cinco casos reproducibles con evidencia | COMPLETO | `scripts/escenarios_agente.py`; `docs/matriz_pruebas.md` | `escenarios_simulados.jsonl` (7/7) y `escenarios_reales.jsonl` (líneas 15 a 21 y 22 a 28, 7/7 en ambas) | Simulado APROBADO; real APROBADO con Gemini | — |
 | R9 | Repositorio individual con versión base, historial de autoría e instrucciones | COMPLETO | `README.md`, `requirements.txt`, `.env.example` | Publicado en https://github.com/Lucas092601/OpinIA-Agent-Kelly (rama `opinia-agent` y etiqueta `entrega-final`); historial conservado; instalación limpia verificada | 136/2 en clon limpio; 160/2 en clon desde GitHub | — |
 | R10 | Informe breve: diagrama, patrones, matriz y declaración de IA | COMPLETO | `docs/informe_final.md` | 20 puntos pedidos cubiertos; 3 diagramas Mermaid verificados; matriz con las columnas simulada y real | — | — |
 | R11 | Defensa de dos minutos | **PARCIAL** | `docs/guion_defensa.md` | Guion de 60–75 s, preguntas y plan alternativo; la demostración con Gemini real ya funciona en la interfaz | — | Ensayo de la estudiante (solo ella puede hacerlo) |

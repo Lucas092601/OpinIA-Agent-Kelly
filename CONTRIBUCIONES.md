@@ -41,7 +41,7 @@ Rama `opinia-agent`, creada desde la etiqueta `entrega-final` (`dca26d2`). El hi
 | Kelly Mendoza | Endpoints `POST /agente` y `GET /agente/estado`; `/predecir` sobre el servicio compartido | `api/agente.py`, `api/main.py`, `.env.example` | `034668c` |
 | Kelly Mendoza | Panel OpinIA Agent y trazabilidad en la interfaz | `frontend/index.html` | `b878c24` |
 | Kelly Mendoza | Pruebas, escenarios del docente, instalación y documentación | `tests/`, `scripts/`, `docs/`, `requirements.txt`, `README.md` | `469d6a7` y siguientes |
-| Kelly Mendoza | LLM gratuito (Gemini) y local (Ollama) además de OpenAI; clasificación de la falta de créditos | `src/agente/llm.py`, `src/agente/config.py`, `.env.example` | `ef10f6c`, `9f324a3` |
+| Kelly Mendoza | LLM gratuito (Gemini) y local (Ollama) además de OpenAI; clasificación de la falta de créditos; modelos de respaldo cuando el modelo está saturado | `src/agente/llm.py`, `src/agente/config.py`, `src/agente/orquestador.py`, `.env.example` | `ef10f6c`, `9f324a3`, `6ea8fc5` |
 
 El agente del segundo parcial es individual: no reutiliza código del agente del otro integrante.
 El uso de asistentes de IA está declarado en la sección 11 de `docs/informe_final.md`.

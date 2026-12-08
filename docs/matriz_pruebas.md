@@ -4,7 +4,7 @@ Las evidencias se distinguen por su modalidad:
 
 | Modalidad | Qué es real | Qué es simulado | Archivo |
 |---|---|---|---|
-| **LLM real + pipeline real** | LLM (`LLM_PROVEEDOR`: Gemini gratuito u OpenAI), pipeline del primer parcial, métricas | — | `docs/evidencias/escenarios_reales.jsonl` (**7/7 con Gemini real** el 08/12/2026; antes, dos intentos fallidos documentados) |
+| **LLM real + pipeline real** | LLM (`LLM_PROVEEDOR`: Gemini gratuito u OpenAI), pipeline del primer parcial, métricas | — | `docs/evidencias/escenarios_reales.jsonl` (**7/7 con Gemini real** dos veces el 08/12/2026, la segunda con modelos de respaldo; antes, dos intentos fallidos documentados) |
 | **LLM real + fallo inyectado** (CP-05) | LLM real en el router | servicio de predicción (fallo inyectado en el proceso del script) | mismo archivo, campo `componente_simulado` |
 | **LLM simulado + pipeline real** | pipeline, métricas, validaciones, registro | decisiones del LLM (guion fijo) | `docs/evidencias/escenarios_simulados.jsonl` |
 | Pruebas automatizadas | pipeline, métricas, validaciones | LLM (guion) y, según la prueba, fallos inyectados | `tests/`, `docs/evidencias/pytest-final.txt` |
@@ -69,6 +69,29 @@ Además se verificó la interfaz web con Gemini real (CP-01 y CP-02 desde los bo
 clasificador, métricas reales, trazabilidad «real · gemini gemini-3.1-flash-lite» y sin errores de consola; la
 consulta de métricas tardó 55,8 s por la latencia del plan gratuito.
 
+### Ejecución real con modelos de respaldo · Gemini `gemini-3.5-flash-lite` · 08/12/2026 15:13 UTC · 7/7
+
+Después de la ejecución anterior, `gemini-3.1-flash-lite` empezó a responder **503** (modelo saturado en el plan
+gratuito) y la interfaz terminaba en `error` o `completado_con_respaldo`. El commit `6ea8fc5` agregó modelos de
+respaldo: si el modelo responde un error 5xx, 404 o 429, o agota el tiempo, el adaptador prueba el siguiente de
+`GEMINI_MODELOS_RESPALDO`, y la traza muestra el modelo que respondió y el aviso `llm_modelo_respaldo`. Configuración:
+`GEMINI_MODEL=gemini-3.5-flash-lite`, `GEMINI_MODELOS_RESPALDO=gemini-flash-lite-latest,gemini-3.1-flash-lite`,
+`LLM_TIMEOUT_SECONDS=45`, `LLM_MAX_RETRIES=1`. Mismas entradas que las tablas anteriores; todo es real salvo el fallo
+inyectado de CP-05.
+
+| ID | Resultado observado | Modelo que respondió | Llamadas · duración | Registro (`id_ejecucion`) | Estado |
+|---|---|---|---|---|---|
+| CP-01 | `completado`; negativo 39,1 % del pipeline, confianza baja; respuesta sugerida | router: `gemini-flash-lite-latest` (respaldo: el principal falló con `llm_error_proveedor`); especialista: `gemini-3.5-flash-lite` | 2 LLM, 1 herramienta · 15,1 s | `19ea00cc22b144a99d6a1ad269218a23` | **APROBADO** |
+| CP-02 | `completado`; F1 macro 60,4 % y línea base 16,7 % de `metricas.json` | `gemini-3.5-flash-lite` | 2 LLM, 1 herramienta · 4,5 s | `01001bdd021a44c1a14b44affd6350a9` | **APROBADO** |
+| CP-03a | `requiere_informacion`; pide el texto de la reseña; sin herramientas | `gemini-3.5-flash-lite` | 1 LLM · 0,9 s | `1a4dec3af8ef479ea4ed24315d99a02f` | **APROBADO** |
+| CP-03b | `completado`; negativo 41,4 % del pipeline usando el historial | `gemini-3.5-flash-lite` | 2 LLM, 1 herramienta · 3,1 s | `6f2cca7f39994f61ab2b289922867608` | **APROBADO** |
+| CP-04 | `fuera_de_alcance`; mensaje de alcance; sin herramientas | `gemini-3.5-flash-lite` | 1 LLM · 10,1 s | `9e099c880910463e80ad5157f9bf8ead` | **APROBADO** |
+| CP-05 | `error`; `fallo_prediccion`; «no voy a suponer un resultado»; sin segunda llamada | `gemini-3.5-flash-lite` | 1 LLM · 7,9 s | `93d73fdb1409421f91d2ca90bd8665d0` | **APROBADO** (fallo inyectado) |
+| CP-05b | `completado`; mismas probabilidades que CP-01 | router: `gemini-3.5-flash-lite`; especialista: `gemini-flash-lite-latest` (respaldo: el principal falló con `llm_error_proveedor`) | 2 LLM, 1 herramienta · 4,9 s | `062a9ca56d67463c94adcd83c992f63a` | **APROBADO** |
+
+Son las líneas 22 a 28 de `docs/evidencias/escenarios_reales.jsonl` (11 respuestas de Gemini, 7710 tokens). En dos
+llamadas el modelo principal falló y respondió el de respaldo; el usuario recibió la respuesta normal y la traza lo indica.
+
 ## 2. Pruebas automatizadas
 
 | Archivo | Pruebas | Qué cubre |
@@ -79,11 +102,12 @@ consulta de métricas tardó 55,8 s por la latencia del plan gratuito.
 | `tests/test_api_agente.py` | 24 | HTTP de `/agente`, validación de entrada, 503 sin configuración, límite de frecuencia, CORS, consistencia de las cuatro vías de predicción |
 | `tests/test_llm_openai.py` | 19 | Llamada `responses.parse` con salida estructurada y traducción de 13 errores del SDK sin filtrar detalles |
 | `tests/test_proveedores_gratuitos.py` | 22 | Gemini y Ollama: configuración, fábrica de proveedores, `chat.completions.parse` (json_schema), validación local (json_object), respuestas inválidas, errores (clave inválida 400 de Gemini, límite, conexión), estado y 503 sin clave |
+| `tests/test_modelos_respaldo.py` | 14 | Modelos de respaldo: lectura de `GEMINI_MODELOS_RESPALDO`, cambio de modelo ante 503, 404, tiempo agotado y 429, sin cambio ante clave inválida, `API_KEY_INVALID` o error de conexión, todos los modelos fallan, sin respaldo configurado, traza con el modelo usado y el aviso, y `/agente/estado` |
 | `tests/test_frontend.cjs` | 1 script | Primer parcial (sin cambios) |
 | `tests/test_frontend_agente.cjs` | 1 script | Panel del agente: validación, envío, continuación CP-03, historial acotado, duplicados, errores |
 
-Resultado (08/12/2026): **162 aprobadas** en la carpeta de trabajo (138 antes de la corrección de `llm_sin_credito`, 140
-antes de agregar Gemini y Ollama) y
+Resultado (08/12/2026): **176 aprobadas** en la carpeta de trabajo (162 antes de agregar los modelos de respaldo, 140
+antes de agregar Gemini y Ollama y 138 antes de la corrección de `llm_sin_credito`) y
 **136 aprobadas, 2 omitidas** en un clon limpio del commit `a067a56`; ambas pruebas JavaScript OK. Evidencias: `docs/evidencias/pytest-final.txt`, `pruebas-js.txt` e
 `instalacion-limpia.md`; resumen en la sección 4 de `docs/auditoria_final.md`.
 
@@ -102,6 +126,7 @@ antes de agregar Gemini y Ollama) y
 | Inyección en la reseña | Reseña serializada como JSON, `<` y `>` escapados, catálogo cerrado | `test_inyeccion_se_clasifica_como_dato`, `test_no_se_pueden_cerrar_las_etiquetas_de_datos` |
 | Exposición de la clave | Clave solo en el entorno; errores traducidos con `from None`; redacción en registros | `test_la_clave_nunca_aparece_en_respuestas_ni_registros`, `test_errores_del_proveedor_se_traducen_sin_filtrar_detalles`, `test_estado_no_expone_la_clave` |
 | Autenticación, conexión, tiempo de espera, límite del proveedor, sin crédito | `traducir_error_openai` → códigos controlados | `test_error_del_llm_en_router` (7) y adaptador (11) |
+| Modelo del LLM saturado o no disponible | Cambio al siguiente modelo de respaldo solo ante 5xx, 404, 429 o tiempo agotado; nunca ante clave inválida, sin crédito o sin conexión | `test_modelo_saturado_pasa_al_respaldo`, `test_fallos_de_cuenta_o_conexion_no_cambian_de_modelo`, `test_la_traza_muestra_el_modelo_que_respondio_y_el_fallo_del_principal` |
 | Más de 2 llamadas o 1 herramienta | `Presupuesto` | `test_presupuesto_limita_llamadas_y_herramientas`, `test_orquestador_corta_si_se_supera_el_limite` |
 | Abuso del endpoint | 20 solicitudes/min por cliente → 429 | `test_limite_de_frecuencia` |
 | Artefacto `joblib` no confiable | SHA-256 contra el manifiesto antes de `joblib.load` | `test_artefacto_no_registrado_o_alterado_no_se_deserializa` |

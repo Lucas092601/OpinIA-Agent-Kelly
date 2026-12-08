@@ -56,6 +56,8 @@ El LLM es intercambiable con `LLM_PROVEEDOR`: **Gemini** (plan gratuito de Googl
 **Ollama** (local) se usan con `chat.completions.parse` de su API compatible con OpenAI; **OpenAI** (de pago), con
 `responses.parse`. Los tres reciben el mismo esquema Pydantic, y el router, las herramientas, las validaciones y
 el registro son los mismos. Se agregó la opción gratuita porque el enunciado exige un modelo de lenguaje, no uno de pago.
+Con Gemini y Ollama se pueden indicar modelos de respaldo (`GEMINI_MODELOS_RESPALDO`, `OLLAMA_MODELOS_RESPALDO`): si el
+modelo principal está saturado o no disponible, el backend prueba el siguiente y la traza indica cuál respondió.
 
 ## 4. Flujo agéntico y patrones
 
@@ -157,7 +159,8 @@ el especialista puede elegir `pedir_informacion` si la confianza es baja y la re
 | Situación | Comportamiento |
 |---|---|
 | Falta configuración del LLM | `503` con instrucciones; `/predecir` sigue disponible |
-| Error del proveedor en el router (autenticación, crédito, límite, tiempo, conexión, respuesta inválida) | Estado `error` con código controlado; no se ejecuta ninguna herramienta |
+| Modelo del LLM saturado o no disponible (error 5xx, 404, 429 o tiempo agotado) | Se prueba el siguiente modelo de `GEMINI_MODELOS_RESPALDO` (hasta 3); la traza muestra el modelo que respondió y el aviso `llm_modelo_respaldo`. Con clave inválida, sin crédito o sin conexión no se cambia de modelo |
+| Error del proveedor en el router (autenticación, crédito, límite, tiempo, conexión, respuesta inválida) sin modelo de respaldo que responda | Estado `error` con código controlado; no se ejecuta ninguna herramienta |
 | Decisión inválida del router | Estado `error` (`decision_malformada`, `herramienta_no_corresponde`, …); no se ejecuta nada |
 | Fallo del pipeline o modelo ausente o alterado | Estado `error` con `fallo_prediccion` / `modelo_no_disponible`; sin predicción ni segunda llamada |
 | Reseña sin palabras analizables | Estado `requiere_informacion` |
@@ -183,14 +186,16 @@ Comando `.\.venv\Scripts\python.exe -m pytest tests -v` (Python 3.15.2, Windows 
 
 | Entorno | Resultado | Evidencia |
 |---|---|---|
-| Carpeta de trabajo (con el artefacto local de reproducción de Kelly) | **162 aprobadas**, 0 fallidas | [`pytest-final.txt`](evidencias/pytest-final.txt) |
-| Clon y entorno nuevos, solo archivos versionados | **136 aprobadas, 2 omitidas** (necesitan el artefacto no versionado) | [`instalacion-limpia.md`](evidencias/instalacion-limpia.md) |
+| Carpeta de trabajo (con el artefacto local de reproducción de Kelly) | **176 aprobadas**, 0 fallidas | [`pytest-final.txt`](evidencias/pytest-final.txt) |
+| Clon y entorno nuevos del commit `a067a56`, solo archivos versionados | **136 aprobadas, 2 omitidas** (necesitan el artefacto no versionado) | [`instalacion-limpia.md`](evidencias/instalacion-limpia.md) |
 | JavaScript: `test_frontend.cjs` y `test_frontend_agente.cjs` | Ambas OK | [`pruebas-js.txt`](evidencias/pruebas-js.txt) |
 | Cinco casos con LLM simulado y pipeline real | 7/7 aprobados | [`escenarios_simulados.jsonl`](evidencias/escenarios_simulados.jsonl) |
 | Cinco casos con Gemini real (`gemini-3.1-flash-lite`, 08/12/2026 11:35 UTC) | **7/7 aprobados** (líneas 15 a 21) | [`escenarios_reales.jsonl`](evidencias/escenarios_reales.jsonl) |
+| Cinco casos con Gemini real y modelos de respaldo (`gemini-3.5-flash-lite`, 08/12/2026 15:13 UTC, commit `6ea8fc5`) | **7/7 aprobados** (líneas 22 a 28). En CP-01 (router) y CP-05b (especialista) el modelo principal falló con `llm_error_proveedor` y respondió `gemini-flash-lite-latest` | [`escenarios_reales.jsonl`](evidencias/escenarios_reales.jsonl) |
 | Intentos reales anteriores, conservados | OpenAI: 0/7 por 429 «sin créditos» (líneas 1 a 7); Gemini `gemini-2.5-flash`: 0/7 por 404, el modelo no está disponible para generar (líneas 8 a 14). En ambos el agente no ejecutó herramientas | [`escenarios_reales.jsonl`](evidencias/escenarios_reales.jsonl) |
 
-De las 162 pruebas, 125 son del agente (60 de orquestación, 24 de API, 19 del adaptador OpenAI y 22 de Gemini y Ollama) y 37 son del
+De las 176 pruebas, 139 son del agente (60 de orquestación, 24 de API, 19 del adaptador OpenAI, 22 de Gemini y Ollama y
+14 de modelos de respaldo) y 37 son del
 primer parcial, que siguen sin modificaciones. La interfaz se verificó en el navegador integrado con el LLM
 simulado (escritorio y 375 px, sin errores de consola) y después con Gemini real: CP-01 y CP-02 desde los
 botones de ejemplo, con la traza «real · gemini gemini-3.1-flash-lite» y sin errores de consola.
@@ -199,8 +204,10 @@ botones de ejemplo, con la traza «real · gemini gemini-3.1-flash-lite» y sin 
 
 - La ejecución real aprobada usa Gemini. Con OpenAI, la clave y el modelo están verificados, pero la cuenta no tiene
   créditos (429 `insufficient_quota`); el agente lo informa como `llm_sin_credito`.
-- El plan gratuito de Gemini tiene una latencia variable: en las pruebas, desde menos de 1 s hasta unos 56 s por solicitud, con algún 503
-  pasajero que los reintentos resuelven. Por eso el tiempo de espera es de 90 s y hay 2 reintentos.
+- El plan gratuito de Gemini tiene una latencia variable (en las pruebas, de menos de 1 s a unos 56 s por solicitud) y
+  algunos modelos responden 503 de forma persistente cuando están saturados. Por eso el tiempo de espera es de 45 s con
+  1 reintento y se configuran modelos de respaldo; si todos fallan, el agente responde `error` (router) o
+  `completado_con_respaldo` (especialista) y lo indica en la traza.
 - El plan gratuito de Gemini tiene límites de uso y Google puede usar el contenido enviado para mejorar sus
   productos: por eso los casos usan reseñas de ejemplo.
 - El clasificador tiene F1 macro 0,604 y recall de la clase neutra 0,367; la reseña de CP-01 obtiene solo 39,1 %.
