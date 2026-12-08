@@ -1,8 +1,13 @@
 """Configuración de OpinIA Agent mediante variables de entorno.
 
-La clave de OpenAI se lee solo de OPENAI_API_KEY (entorno o archivo .env del
-backend). Nunca se guarda en esta configuración, no se registra y no se envía
-al frontend.
+LLM_PROVEEDOR elige el modelo de lenguaje:
+  openai  OpenAI Responses API (de pago): OPENAI_API_KEY y OPENAI_MODEL.
+  gemini  Google Gemini, plan gratuito de AI Studio, por su API compatible con OpenAI:
+          GEMINI_API_KEY y GEMINI_MODEL.
+  ollama  Modelo local y gratuito servido por Ollama: OLLAMA_MODEL (sin clave).
+
+Las claves se leen solo del entorno o del archivo .env del backend. Nunca se
+guardan en esta configuración, no se registran y no se envían al frontend.
 """
 
 import os
@@ -14,6 +19,15 @@ RAIZ = Path(__file__).resolve().parents[2]
 VERSION_AGENTE = "1.0.0"
 MAX_LLAMADAS_LLM = 2
 MAX_HERRAMIENTAS = 1
+
+# api: "responses" (Responses API de OpenAI) o "chat" (Chat Completions compatible con OpenAI).
+PROVEEDORES = {
+    "openai": {"clave": "OPENAI_API_KEY", "modelo": "OPENAI_MODEL", "base_url": None, "api": "responses"},
+    "gemini": {"clave": "GEMINI_API_KEY", "modelo": "GEMINI_MODEL",
+               "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/", "api": "chat"},
+    "ollama": {"clave": None, "modelo": "OLLAMA_MODEL", "base_url": "http://localhost:11434/v1/", "api": "chat"},
+}
+FORMATOS_SALIDA = ("json_schema", "json_object")
 
 
 def cargar_env(ruta: Path = RAIZ / ".env") -> None:
@@ -31,17 +45,26 @@ def cargar_env(ruta: Path = RAIZ / ".env") -> None:
             os.environ[clave] = valor
 
 
-def _entero(nombre: str, defecto: int, minimo: int, maximo: int) -> int:
+def _variable(*nombres: str) -> str | None:
+    """Primer valor no vacío entre los nombres dados (los genéricos LLM_* antes que los OPENAI_*)."""
+    for nombre in nombres:
+        valor = (os.environ.get(nombre) or "").strip()
+        if valor:
+            return valor
+    return None
+
+
+def _entero(nombres: tuple[str, ...], defecto: int, minimo: int, maximo: int) -> int:
     try:
-        valor = int(os.environ.get(nombre, defecto))
+        valor = int(_variable(*nombres) or defecto)
     except ValueError:
         return defecto
     return min(max(valor, minimo), maximo)
 
 
-def _decimal(nombre: str, defecto: float, minimo: float, maximo: float) -> float:
+def _decimal(nombres: tuple[str, ...], defecto: float, minimo: float, maximo: float) -> float:
     try:
-        valor = float(os.environ.get(nombre, defecto))
+        valor = float(_variable(*nombres) or defecto)
     except ValueError:
         return defecto
     return min(max(valor, minimo), maximo)
@@ -57,25 +80,47 @@ class ConfiguracionAgente:
     max_tokens_salida: int
     limite_por_minuto: int
     directorio_registros: Path
+    api: str = "responses"
+    base_url: str | None = None
+    variable_clave: str | None = "OPENAI_API_KEY"
+    variable_modelo: str = "OPENAI_MODEL"
+    formato_salida: str = "json_schema"
+
+    @property
+    def proveedor_valido(self) -> bool:
+        return self.proveedor in PROVEEDORES
 
     @property
     def llm_disponible(self) -> bool:
-        return self.clave_configurada and bool(self.modelo)
+        return self.proveedor_valido and self.clave_configurada and bool(self.modelo)
 
 
 def leer_configuracion() -> ConfiguracionAgente:
     directorio = Path(os.environ.get("OPINIA_LOG_DIR") or RAIZ / "logs" / "agente")
     if not directorio.is_absolute():
         directorio = RAIZ / directorio
+    proveedor = (_variable("LLM_PROVEEDOR") or "openai").lower()
+    preset = PROVEEDORES.get(proveedor, {"clave": None, "modelo": "LLM_MODEL", "base_url": None, "api": "chat"})
+    variable_clave = preset["clave"]
+    base_url = preset["base_url"]
+    if proveedor == "ollama":
+        base_url = _variable("OLLAMA_BASE_URL") or base_url
+    formato = (_variable("LLM_FORMATO_SALIDA") or "json_schema").lower()
     return ConfiguracionAgente(
-        proveedor="openai",
-        modelo=(os.environ.get("OPENAI_MODEL") or "").strip() or None,
-        clave_configurada=bool((os.environ.get("OPENAI_API_KEY") or "").strip()),
-        tiempo_espera_s=_decimal("OPENAI_TIMEOUT_SECONDS", 30.0, 5.0, 120.0),
-        reintentos=_entero("OPENAI_MAX_RETRIES", 1, 0, 3),
-        max_tokens_salida=_entero("OPENAI_MAX_OUTPUT_TOKENS", 1200, 300, 4000),
-        limite_por_minuto=_entero("OPINIA_LIMITE_POR_MINUTO", 20, 1, 600),
+        proveedor=proveedor,
+        modelo=_variable(preset["modelo"]),
+        # Ollama corre en el equipo local y no usa clave.
+        clave_configurada=True if variable_clave is None else bool(_variable(variable_clave)),
+        tiempo_espera_s=_decimal(("LLM_TIMEOUT_SECONDS", "OPENAI_TIMEOUT_SECONDS"), 30.0, 5.0, 300.0),
+        reintentos=_entero(("LLM_MAX_RETRIES", "OPENAI_MAX_RETRIES"), 1, 0, 3),
+        max_tokens_salida=_entero(("LLM_MAX_OUTPUT_TOKENS", "OPENAI_MAX_OUTPUT_TOKENS"), 1200, 300, 8000),
+        limite_por_minuto=_entero(("OPINIA_LIMITE_POR_MINUTO",), 20, 1, 600),
         directorio_registros=directorio,
+        api=preset["api"],
+        base_url=base_url,
+        variable_clave=variable_clave,
+        variable_modelo=preset["modelo"],
+        formato_salida=formato if formato in FORMATOS_SALIDA else "json_schema",
     )
 
 

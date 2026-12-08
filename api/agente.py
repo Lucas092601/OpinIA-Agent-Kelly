@@ -7,11 +7,11 @@ from functools import lru_cache
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from src.agente.config import (MAX_HERRAMIENTAS, MAX_LLAMADAS_LLM, VERSION_AGENTE, cargar_env,
-                               leer_configuracion)
+from src.agente.config import (MAX_HERRAMIENTAS, MAX_LLAMADAS_LLM, PROVEEDORES, VERSION_AGENTE,
+                               ConfiguracionAgente, cargar_env, leer_configuracion)
 from src.agente.esquemas import (LIMITE_CARACTERES_HISTORIAL, LIMITE_MENSAJE, LIMITE_TURNOS_HISTORIAL,
                                  RespuestaAgente, SolicitudAgente)
-from src.agente.llm import ProveedorOpenAI
+from src.agente.llm import crear_proveedor
 from src.agente.orquestador import AgenteOpinIA
 from src.agente.registro import RegistroEjecuciones
 from src.models import servicio_modelo
@@ -20,10 +20,15 @@ from src.models import servicio_modelo
 cargar_env()
 router = APIRouter(tags=["OpinIA Agent"])
 
-MENSAJE_SIN_CONFIGURACION = (
-    "OpinIA Agent no está configurado: define OPENAI_API_KEY y OPENAI_MODEL en el archivo .env "
-    "del backend y reinicia el servidor. El análisis directo con POST /predecir sigue disponible."
-)
+def mensaje_sin_configuracion(configuracion: ConfiguracionAgente) -> str:
+    """Indica qué falta en .env sin revelar valores."""
+    if not configuracion.proveedor_valido:
+        falta = f"LLM_PROVEEDOR debe ser uno de: {', '.join(PROVEEDORES)}"
+    else:
+        variables = [v for v in (configuracion.variable_clave, configuracion.variable_modelo) if v]
+        falta = f"define {' y '.join(variables)} para LLM_PROVEEDOR={configuracion.proveedor}"
+    return (f"OpinIA Agent no está configurado: {falta} en el archivo .env del backend y reinicia el "
+            "servidor. El análisis directo con POST /predecir sigue disponible.")
 
 
 class LimitadorSolicitudes:
@@ -53,16 +58,15 @@ limitador = LimitadorSolicitudes()
 
 
 @lru_cache(maxsize=4)
-def _proveedor_openai(modelo: str, tiempo_espera_s: float, reintentos: int, max_tokens: int):
-    return ProveedorOpenAI(modelo, tiempo_espera_s, reintentos, max_tokens)
+def _proveedor(configuracion: ConfiguracionAgente):
+    return crear_proveedor(configuracion)
 
 
 def obtener_proveedor():
     configuracion = leer_configuracion()
     if not configuracion.llm_disponible:
-        raise HTTPException(status_code=503, detail=MENSAJE_SIN_CONFIGURACION)
-    return _proveedor_openai(configuracion.modelo, configuracion.tiempo_espera_s,
-                             configuracion.reintentos, configuracion.max_tokens_salida)
+        raise HTTPException(status_code=503, detail=mensaje_sin_configuracion(configuracion))
+    return _proveedor(configuracion)
 
 
 def obtener_registro():
@@ -89,6 +93,8 @@ def estado_agente():
         "version_agente": VERSION_AGENTE,
         "llm_configurado": configuracion.llm_disponible,
         "proveedor": configuracion.proveedor,
+        "api": configuracion.api,
+        "formato_salida": configuracion.formato_salida if configuracion.api == "chat" else "json_schema",
         "modelo": configuracion.modelo,
         "modelo_original_disponible": servicio_modelo.RUTA_MODELO.is_file(),
         "limites": {

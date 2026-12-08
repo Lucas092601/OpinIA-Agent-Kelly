@@ -1,11 +1,16 @@
-"""Proveedor de lenguaje del agente.
+"""Proveedores de lenguaje del agente.
 
 ProveedorOpenAI llama a la Responses API mediante client.responses.parse con
-Structured Outputs (text_format = modelo Pydantic). Los errores del SDK se
-traducen a códigos controlados sin copiar el mensaje original, que podría
-incluir fragmentos de la clave o detalles internos.
+Structured Outputs (text_format = modelo Pydantic).
+ProveedorChatCompatible usa Chat Completions con la API compatible con OpenAI
+de Gemini (plan gratuito) u Ollama (local). Pide la salida con el esquema JSON
+(json_schema) o, si el modelo no lo admite bien, como objeto JSON (json_object);
+en ambos casos el backend la valida con el mismo modelo Pydantic.
+Los errores del SDK se traducen a códigos controlados sin copiar el mensaje
+original, que podría incluir fragmentos de la clave o detalles internos.
 """
 
+import json
 import os
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -87,6 +92,9 @@ def traducir_error_openai(error: Exception) -> ErrorLLM:
     if isinstance(error, openai.APIConnectionError):
         return error_llm("llm_conexion")
     if isinstance(error, (openai.BadRequestError, openai.UnprocessableEntityError)):
+        # Gemini responde 400 (no 401) cuando la clave no es válida.
+        if "API_KEY_INVALID" in str(getattr(error, "body", "")):
+            return error_llm("llm_autenticacion")
         return error_llm("llm_solicitud_rechazada")
     if isinstance(error, (openai.LengthFinishReasonError, openai.ContentFilterFinishReasonError)):
         return error_llm("llm_respuesta_incompleta")
@@ -151,3 +159,112 @@ class ProveedorOpenAI:
             modelo_respuesta=getattr(respuesta, "model", None),
             tokens=tokens,
         )
+
+
+class ProveedorChatCompatible:
+    """Chat Completions compatible con OpenAI (Gemini gratuito u Ollama local)."""
+
+    modalidad = "real"
+
+    def __init__(self, nombre: str, modelo: str, base_url: str, variable_clave: str | None,
+                 tiempo_espera_s: float = 30.0, reintentos: int = 1, max_tokens_salida: int = 1200,
+                 formato_salida: str = "json_schema", cliente=None):
+        if not modelo:
+            raise ValueError("Falta el modelo del proveedor.")
+        if formato_salida not in ("json_schema", "json_object"):
+            raise ValueError("formato_salida debe ser json_schema o json_object.")
+        self.nombre = nombre
+        self.modelo = modelo
+        self.max_tokens_salida = max_tokens_salida
+        self.formato_salida = formato_salida
+        if cliente is None:
+            from openai import OpenAI
+
+            if variable_clave:
+                clave = (os.environ.get(variable_clave) or "").strip()
+                if not clave:
+                    raise ValueError(f"Falta {variable_clave}.")
+            else:
+                clave = "local"  # Ollama no usa clave, pero el SDK exige un valor.
+            cliente = OpenAI(api_key=clave, base_url=base_url, timeout=tiempo_espera_s,
+                             max_retries=reintentos)
+        self._cliente = cliente
+
+    def __repr__(self) -> str:  # nunca muestra el cliente ni la clave
+        return f"ProveedorChatCompatible(nombre={self.nombre!r}, modelo={self.modelo!r})"
+
+    def _mensajes(self, instrucciones: str, entrada: str, esquema: type[BaseModel]) -> list[dict]:
+        sistema = instrucciones
+        if self.formato_salida == "json_object":
+            sistema += ("\n\nResponde únicamente con un objeto JSON que cumpla este esquema "
+                        "(todos los campos son obligatorios; usa null cuando no corresponda):\n"
+                        + json.dumps(esquema.model_json_schema(), ensure_ascii=False))
+        return [{"role": "system", "content": sistema}, {"role": "user", "content": entrada}]
+
+    def generar(self, *, etapa: str, instrucciones: str, entrada: str,
+                esquema: type[BaseModel]) -> ResultadoLLM:
+        mensajes = self._mensajes(instrucciones, entrada, esquema)
+        try:
+            if self.formato_salida == "json_schema":
+                respuesta = self._cliente.chat.completions.parse(
+                    model=self.modelo, messages=mensajes, response_format=esquema,
+                    max_tokens=self.max_tokens_salida)
+            else:
+                respuesta = self._cliente.chat.completions.create(
+                    model=self.modelo, messages=mensajes, response_format={"type": "json_object"},
+                    max_tokens=self.max_tokens_salida)
+        except Exception as error:  # noqa: BLE001 - se traduce a un código controlado
+            raise traducir_error_openai(error) from None
+
+        opciones = getattr(respuesta, "choices", None) or []
+        if not opciones:
+            raise error_llm("llm_sin_salida_estructurada")
+        opcion = opciones[0]
+        if getattr(opcion, "finish_reason", None) == "length":
+            raise error_llm("llm_respuesta_incompleta")
+        mensaje = getattr(opcion, "message", None)
+        if mensaje is None or getattr(mensaje, "refusal", None):
+            raise error_llm("llm_sin_salida_estructurada")
+
+        if self.formato_salida == "json_schema":
+            analizado = getattr(mensaje, "parsed", None)
+        else:
+            contenido = getattr(mensaje, "content", None)
+            if not contenido:
+                raise error_llm("llm_sin_salida_estructurada")
+            try:
+                analizado = esquema.model_validate_json(_sin_cercas(contenido))
+            except ValidationError:
+                raise error_llm("llm_respuesta_malformada") from None
+        if analizado is None:
+            raise error_llm("llm_sin_salida_estructurada")
+
+        uso = getattr(respuesta, "usage", None)
+        tokens = {}
+        if uso is not None:
+            tokens = {"entrada": getattr(uso, "prompt_tokens", None),
+                      "salida": getattr(uso, "completion_tokens", None)}
+        datos = analizado.model_dump(mode="json") if isinstance(analizado, BaseModel) else analizado
+        return ResultadoLLM(datos=datos, id_respuesta=getattr(respuesta, "id", None),
+                            modelo_respuesta=getattr(respuesta, "model", None), tokens=tokens)
+
+
+def _sin_cercas(texto: str) -> str:
+    """Quita una cerca de código Markdown (```json ... ```) si el modelo la agrega."""
+    texto = texto.strip()
+    if texto.startswith("```"):
+        texto = texto.split("\n", 1)[1] if "\n" in texto else ""
+        if texto.rstrip().endswith("```"):
+            texto = texto.rstrip()[:-3]
+    return texto.strip()
+
+
+def crear_proveedor(configuracion, cliente=None):
+    """Construye el proveedor indicado por la configuración (sin llamar a la red)."""
+    if configuracion.api == "responses":
+        return ProveedorOpenAI(configuracion.modelo, configuracion.tiempo_espera_s,
+                               configuracion.reintentos, configuracion.max_tokens_salida, cliente=cliente)
+    return ProveedorChatCompatible(
+        configuracion.proveedor, configuracion.modelo, configuracion.base_url, configuracion.variable_clave,
+        configuracion.tiempo_espera_s, configuracion.reintentos, configuracion.max_tokens_salida,
+        configuracion.formato_salida, cliente=cliente)

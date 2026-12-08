@@ -1,8 +1,9 @@
 """Ejecuta los cinco casos obligatorios del docente (CP-01 a CP-05) contra POST /agente.
 
 Modos:
-  real      Usa OpenAI con OPENAI_API_KEY y OPENAI_MODEL del archivo .env. Cada caso gasta
-            como máximo 2 llamadas al modelo. Evidencias: docs/evidencias/escenarios_reales.jsonl
+  real      Usa el LLM real elegido con LLM_PROVEEDOR en .env: openai (de pago), gemini (plan
+            gratuito de Google AI Studio) u ollama (local y gratuito). Cada caso hace como máximo
+            2 llamadas al modelo. Evidencias: docs/evidencias/escenarios_reales.jsonl
             (se agregan líneas; nunca se sobrescriben ejecuciones anteriores).
   simulado  Usa ProveedorGuionado (LLM SIMULADO, decisiones escritas en este archivo) con el
             pipeline y las métricas reales. Evidencias: docs/evidencias/escenarios_simulados.jsonl
@@ -221,17 +222,31 @@ def _guion_simulado(caso):
 
 
 def _verificar_conexion(configuracion):
-    from openai import OpenAI
+    """Comprueba clave y modelo consultando el catálogo de modelos (no genera texto)."""
     import os
-    cliente = OpenAI(api_key=os.environ["OPENAI_API_KEY"], timeout=configuracion.tiempo_espera_s, max_retries=0)
+
+    import openai
+
+    from src.agente.llm import traducir_error_openai
+    clave = os.environ.get(configuracion.variable_clave, "") if configuracion.variable_clave else "local"
+    cliente = openai.OpenAI(api_key=clave, base_url=configuracion.base_url,
+                            timeout=configuracion.tiempo_espera_s, max_retries=0)
+    proveedor = f"{configuracion.proveedor} ({configuracion.base_url or 'api.openai.com'})"
     try:
         modelo = cliente.models.retrieve(configuracion.modelo)
-    except Exception as error:  # noqa: BLE001
-        from src.agente.llm import traducir_error_openai
-        traducido = traducir_error_openai(error)
-        print(f"Verificación fallida: {traducido.codigo} · {traducido.mensaje_publico}")
+    except openai.NotFoundError:
+        print(f"Verificación fallida: el modelo {configuracion.modelo!r} no existe o no está disponible en {proveedor}.")
+        try:
+            disponibles = sorted(m.id.removeprefix("models/") for m in cliente.models.list())
+            print("Modelos disponibles:", ", ".join(disponibles[:40]) or "ninguno")
+        except Exception:  # noqa: BLE001 - la lista es solo una ayuda
+            pass
         return False
-    print(f"Verificación correcta: el modelo {modelo.id} está disponible para la clave configurada.")
+    except Exception as error:  # noqa: BLE001
+        traducido = traducir_error_openai(error)
+        print(f"Verificación fallida en {proveedor}: {traducido.codigo} · {traducido.mensaje_publico}")
+        return False
+    print(f"Verificación correcta en {proveedor}: el modelo {modelo.id} está disponible.")
     return True
 
 
@@ -246,7 +261,7 @@ def main():
     configuracion = leer_configuracion()
     if args.modo == "real":
         if not configuracion.llm_disponible:
-            print("Falta configuración: copia .env.example como .env y completa OPENAI_API_KEY y OPENAI_MODEL.")
+            print("Falta configuración: " + api_agente.mensaje_sin_configuracion(configuracion))
             return 2
         if args.verificar:
             return 0 if _verificar_conexion(configuracion) else 1
@@ -284,7 +299,8 @@ def main():
         fila = {
             "caso": caso["id"], "objetivo": caso["objetivo"],
             "fecha_hora": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "modalidad_llm": datos["traza"]["modalidad"], "modelo": datos["traza"]["modelo"],
+            "modalidad_llm": datos["traza"]["modalidad"], "proveedor": datos["traza"]["proveedor"],
+            "modelo": datos["traza"]["modelo"],
             "componente_simulado": ("servicio de predicción (fallo inyectado en el proceso del script)"
                                     if caso.get("fallo_inyectado") else None),
             "entrada": {"mensaje": caso["mensaje"], "historial": caso["historial"]},

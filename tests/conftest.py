@@ -44,6 +44,17 @@ def salida_analisis(sentimiento, explicacion=None, decision_="responder", pregun
     }
 
 
+VARIABLES_DE_PROVEEDOR = ("LLM_PROVEEDOR", "LLM_FORMATO_SALIDA", "LLM_MODEL", "GEMINI_API_KEY", "GEMINI_MODEL",
+                          "OLLAMA_MODEL", "OLLAMA_BASE_URL")
+
+
+@pytest.fixture(autouse=True)
+def proveedor_por_defecto(monkeypatch):
+    """Aísla las pruebas del .env local: por defecto el proveedor es openai, como en .env.example."""
+    for nombre in VARIABLES_DE_PROVEEDOR:
+        monkeypatch.delenv(nombre, raising=False)
+
+
 @pytest.fixture
 def registro():
     return RegistroEnMemoria()

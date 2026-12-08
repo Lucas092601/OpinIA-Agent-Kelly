@@ -116,7 +116,7 @@ def test_proveedor_real_se_construye_sin_llamar_a_la_red(monkeypatch):
     proveedor = api_agente.obtener_proveedor()
     assert proveedor.modalidad == "real" and proveedor.modelo == "modelo-de-prueba"
     assert "sk-" not in repr(proveedor)
-    api_agente._proveedor_openai.cache_clear()
+    api_agente._proveedor.cache_clear()
 
 
 def test_limite_de_frecuencia(monkeypatch):
@@ -146,8 +146,9 @@ def test_configuracion_de_ejemplo_y_gitignore():
     assert ".env" in ignorados and "logs/" in ignorados
     ejemplo = (RAIZ / ".env.example").read_text(encoding="utf-8")
     valores = dict(l.split("=", 1) for l in ejemplo.splitlines() if "=" in l and not l.startswith("#"))
-    assert valores["OPENAI_API_KEY"].strip() == ""
-    assert valores["OPENAI_MODEL"].strip()
+    assert valores["OPENAI_API_KEY"].strip() == "" and valores["GEMINI_API_KEY"].strip() == ""
+    assert valores["OPENAI_MODEL"].strip() and valores["GEMINI_MODEL"].strip()
+    assert valores["LLM_PROVEEDOR"].strip() in ("openai", "gemini", "ollama")
 
 
 def test_funcionalidades_del_primer_parcial_siguen_disponibles():
