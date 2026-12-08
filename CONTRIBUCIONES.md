@@ -29,3 +29,19 @@ Los merges #7 (8a3aeb0), #8 (21e6e09) y #11 (81687a3) constan en el historial; e
 
 Cada integrante debe explicar sus decisiones y el funcionamiento global. No se
 crearon commits, fechas, coautorías ni revisiones ficticias.
+
+## Segundo parcial · OpinIA Agent (trabajo individual de Kelly Mendoza)
+
+Rama `opinia-agent`, creada desde la etiqueta `entrega-final` (`dca26d2`). El historial anterior no se modificó.
+
+| Integrante | Trabajo | Archivos | Commits |
+|---|---|---|---|
+| Kelly Mendoza | Servicio de predicción compartido con verificación de integridad y lectura validada de métricas | `src/models/servicio_modelo.py`, `src/models/servicio_metricas.py` | `96135bb` |
+| Kelly Mendoza | Agente: router y especialistas, herramientas, proveedor OpenAI, límites, seguridad y registro | `src/agente/` | `2a258ab` |
+| Kelly Mendoza | Endpoints `POST /agente` y `GET /agente/estado`; `/predecir` sobre el servicio compartido | `api/agente.py`, `api/main.py`, `.env.example` | `d668771` |
+| Kelly Mendoza | Panel OpinIA Agent y trazabilidad en la interfaz | `frontend/index.html` | `efd2e8a` |
+| Kelly Mendoza | Pruebas, escenarios del docente, instalación y documentación | `tests/`, `scripts/`, `docs/`, `requirements.txt`, `README.md` | `90bc22b` y siguientes |
+
+El agente del segundo parcial es individual: no reutiliza código del agente del otro integrante.
+Se desarrolló con asistencia de Claude (Anthropic) en Claude Code, declarada en `docs/informe_final.md`
+y en la línea `Co-Authored-By` de cada commit.
