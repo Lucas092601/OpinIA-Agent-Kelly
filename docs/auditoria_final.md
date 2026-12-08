@@ -103,7 +103,8 @@ y se comprobó con una llamada real mínima rechazada (sin tokens generados).
 | Commits nuevos | Todos de Kelly Mendoza con fechas reales y la línea `Co-Authored-By: Claude Sonnet 5.5`; ningún commit anterior fue reescrito |
 | Credenciales versionadas | Ninguna. Se revisaron el árbol de trabajo y los 39 commits de todas las ramas con patrones de claves de OpenAI, AWS, GitHub, Slack, Google, llaves privadas, tokens *bearer* y asignaciones de secretos. Las únicas coincidencias son constantes ficticias `sk-test-SECRETO-…` de las pruebas que comprueban que una clave nunca aparece en respuestas ni registros. |
 | Archivos excluidos | `.env`, `.venv/`, `logs/`, `artifacts_finales_kelly*/` y cachés están ignorados; solo se versiona `.env.example` (sin valores) |
-| Clonación | Verificada desde el repositorio local; desde GitHub queda pendiente hasta publicar |
+| Publicación | El 08/12/2026 la estudiante publicó `opinia-agent` y `entrega-final` en https://github.com/Lucas092601/OpinIA-Agent-Kelly. En GitHub, `opinia-agent` es la rama predeterminada y coincide con el commit local; `entrega-final` apunta a `dca26d2`. |
+| Clonación desde GitHub | Clon nuevo: rama `opinia-agent`, 46 commits (30 de la base + 16 de Kelly), autores originales intactos, sin `.env`, `.venv` ni `logs/`, SHA-256 del pipeline igual al manifiesto; `pytest`: **160 aprobadas, 2 omitidas** (necesitan el artefacto no versionado) |
 
 ## 6. Certificación final de cumplimiento (Fase 18)
 
@@ -120,13 +121,13 @@ componente), **PENDIENTE** (no implementado o no cumple), **NO VERIFICABLE** (si
 | R6 | Registro de ruta, herramientas, resultados y errores | COMPLETO | `src/agente/registro.py`; `orquestador._registrar` | JSONL sanitizado por ejecución; traza en la respuesta | `test_registro_jsonl_completo_y_sanitizado`, fallo de escritura | — |
 | R7 | Al menos dos patrones agénticos | **PARCIAL** | Tool use: `herramientas.py`; Router y especialistas: `router.py`, `especialistas.py` | Ambos patrones implementados y ejercitados en los cinco casos | Simulado 7/7 | Demostrarlos con el LLM real |
 | R8 | Cinco casos reproducibles con evidencia | **PARCIAL** | `scripts/escenarios_agente.py`; `docs/matriz_pruebas.md` | `escenarios_simulados.jsonl` (7/7) | Simulado APROBADO; real 0/7 por falta de créditos | Repetir `--modo real` con Gemini gratuito |
-| R9 | Repositorio individual con versión base, historial de autoría e instrucciones | **PARCIAL** | `README.md`, `requirements.txt`, `.env.example` | Historial y etiqueta conservados; instalación limpia verificada | 136/2 en clon limpio | Repositorio creado (https://github.com/Lucas092601/OpinIA-Agent-Kelly) y `origin` configurado; falta el `git push` de la estudiante |
+| R9 | Repositorio individual con versión base, historial de autoría e instrucciones | COMPLETO | `README.md`, `requirements.txt`, `.env.example` | Publicado en https://github.com/Lucas092601/OpinIA-Agent-Kelly (rama `opinia-agent` y etiqueta `entrega-final`); historial conservado; instalación limpia verificada | 136/2 en clon limpio; 160/2 en clon desde GitHub | Volver a publicar (`git push`) tras agregar la evidencia real |
 | R10 | Informe breve: diagrama, patrones, matriz y declaración de IA | **PARCIAL** | `docs/informe_final.md` | 20 puntos pedidos cubiertos; 3 diagramas Mermaid verificados | — | Actualizar la columna «LLM real» tras ejecutar los casos |
 | R11 | Defensa de dos minutos | **PARCIAL** | `docs/guion_defensa.md` | Guion de 60–75 s, preguntas y plan alternativo | — | Ensayo de la estudiante y demostración con clave configurada |
 | S1 | `.env` excluido y plantilla versionable | COMPLETO | `.gitignore`, `.env.example` | `git check-ignore`; prueba de `.env.example` | Aprobada | — |
 | S2 | Seguridad: inyección, secretos, CORS, frecuencia, artefacto confiable | COMPLETO | `seguridad.py`, `servicio_modelo.verificar_integridad`, `api/agente.py` | Matriz de seguridad de `docs/matriz_pruebas.md` | Pruebas aprobadas; escaneo de secretos limpio | Ejecutar CP con inyección también con el LLM real (opcional) |
 | S3 | Pruebas del primer parcial que dependen del artefacto local | COMPLETO | `tests/test_experimentos_finales_kelly.py` | Artefacto con SHA-256 igual al manifiesto | 7/7 con el artefacto; omitidas en clon limpio por diseño | — |
 
-**Conclusión:** el agente está implementado, probado y documentado. La entrega **no está lista** hasta cerrar los
-dos pendientes que requieren a la estudiante: (1) crear la clave gratuita de Gemini, ponerla en `GEMINI_API_KEY`
-y repetir la ejecución real de los cinco casos (R4, R7, R8, R10) y (2) crear el repositorio individual y autorizar la publicación (R9).
+**Conclusión:** el agente está implementado, probado, documentado y publicado (R9). La entrega **no está lista**
+hasta cerrar el pendiente que requiere a la estudiante: crear la clave gratuita de Gemini, ponerla en
+`GEMINI_API_KEY`, repetir la ejecución real de los cinco casos (R4, R7, R8, R10) y volver a publicar.
