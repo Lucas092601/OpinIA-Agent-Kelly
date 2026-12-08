@@ -173,6 +173,45 @@
     @media(max-width: 650px) {
       .grid { grid-template-columns: 1fr; }
     }
+
+    /* OpinIA Agent (segundo parcial) */
+    .agente { border-top: 5px solid #2563eb; }
+    .agente-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .agente-cabecera h2 { margin: 0 0 6px; }
+    .estado-llm { font-size: 13px; color: #52647d; margin: 0; }
+    .estado-llm strong { color: #17243a; }
+    .agente-log { display: flex; flex-direction: column; gap: 14px; max-height: 640px; overflow-y: auto; padding: 6px 2px; margin: 14px 0; }
+    .agente-vacio { color: #52647d; background: #f8faff; border: 1px dashed #cad3e1; border-radius: 10px; padding: 16px; margin: 0; }
+    .burbuja { border-radius: 12px; padding: 14px 16px; overflow-wrap: anywhere; }
+    .burbuja.usuario { align-self: flex-end; max-width: 85%; background: #2563eb; color: white; white-space: pre-wrap; }
+    .burbuja.agente { align-self: stretch; background: #f8faff; border: 1px solid #dce5f2; }
+    .burbuja p { margin: 8px 0; line-height: 1.55; }
+    .burbuja h4 { margin: 14px 0 6px; font-size: 14px; color: #204987; }
+    .burbuja ul { margin: 4px 0; padding-left: 20px; }
+    .insignias { display: flex; gap: 6px; flex-wrap: wrap; }
+    .insignia { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; background: #edf1f7; color: #445570; }
+    .estado-completado { background: #e0f2eb; color: #175b45; }
+    .estado-respaldo { background: #fff3d6; color: #6e4b0e; }
+    .estado-info { background: #edf3ff; color: #204987; }
+    .estado-error { background: #fce8ec; color: #8f263d; }
+    .modo-simulado { background: #3b2a5c; color: white; }
+    .clasificador { background: white; border: 1px solid #dce5f2; border-radius: 10px; padding: 12px 14px; margin-top: 10px; }
+    .clasificador .etiqueta { font-size: 19px; padding: 6px 10px; border-radius: 8px; display: inline-block; }
+    .sugerida { background: white; border-left: 4px solid #2563eb; padding: 12px; border-radius: 6px; white-space: pre-wrap; }
+    .aclaracion { background: #edf3ff; border-left: 4px solid #204987; padding: 10px 12px; border-radius: 6px; }
+    .traza { margin-top: 12px; font-size: 13px; }
+    .traza summary { cursor: pointer; font-weight: 700; color: #204987; }
+    .traza dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; margin: 10px 0 0; }
+    .traza dt { color: #52647d; }
+    .traza dd { margin: 0 0 4px; font-family: Consolas, 'Courier New', monospace; overflow-wrap: anywhere; }
+    .agente-formulario textarea { min-height: 96px; }
+    .agente-acciones { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .agente-acciones button { margin-top: 10px; }
+    .secundario { background: #edf3ff; color: #204987; }
+    @media(max-width: 650px) {
+      .burbuja.usuario { max-width: 100%; }
+      .traza dl { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 
@@ -190,6 +229,107 @@
   </header>
 
   <main>
+
+    <section class="card agente" aria-labelledby="titulo-agente">
+      <div class="agente-cabecera">
+        <div>
+          <p class="sobrelinea">Segundo parcial · Agente de IA</p>
+          <h2 id="titulo-agente">OpinIA Agent · Atención al cliente</h2>
+          <p class="ayuda" style="margin:0">Pega una reseña y pide un análisis o una respuesta para el cliente, o pregunta por las métricas del modelo. El agente decide la ruta con un modelo de lenguaje y obtiene el sentimiento con el clasificador original del proyecto.</p>
+        </div>
+        <p class="estado-llm" role="status">
+          <template v-if="estadoAgente">
+            Modelo de lenguaje: <strong>{{ estadoAgente.llm_configurado ? (estadoAgente.modelo || 'configurado') : 'no configurado' }}</strong>
+            · Clasificador: <strong>{{ estadoAgente.modelo_original_disponible ? 'disponible' : 'no disponible' }}</strong>
+          </template>
+          <template v-else>{{ mensajeEstadoAgente }}</template>
+        </p>
+      </div>
+
+      <div class="ejemplos" aria-label="Cargar una solicitud de ejemplo para el agente">
+        <button v-for="ejemplo in ejemplosAgente" :key="ejemplo.nombre" @click="mensajeAgente = ejemplo.texto" :disabled="enviandoAgente">{{ ejemplo.nombre }}</button>
+      </div>
+
+      <div class="agente-log" role="log" aria-live="polite" aria-label="Conversación con OpinIA Agent">
+        <p v-if="!conversacion.length" class="agente-vacio">Todavía no hay mensajes. Prueba con uno de los ejemplos.</p>
+        <article v-for="turno in conversacion" :key="turno.id" class="burbuja" :class="turno.rol">
+          <template v-if="turno.rol === 'usuario'">{{ turno.texto }}</template>
+          <template v-else>
+            <div class="insignias">
+              <span class="insignia" :class="claseEstado(turno.respuesta.estado)">{{ etiquetaEstado(turno.respuesta.estado) }}</span>
+              <span v-if="turno.respuesta.ruta" class="insignia">Ruta: {{ etiquetaRuta(turno.respuesta.ruta) }}</span>
+              <span v-if="turno.respuesta.traza.herramienta_ejecutada" class="insignia">Herramienta: {{ turno.respuesta.traza.herramienta_ejecutada }}</span>
+              <span v-if="turno.respuesta.traza.modalidad === 'simulado'" class="insignia modo-simulado">LLM SIMULADO</span>
+            </div>
+            <p>{{ turno.respuesta.mensaje }}</p>
+
+            <div v-if="turno.respuesta.prediccion" class="clasificador">
+              <h4>Resultado del clasificador original</h4>
+              <span class="etiqueta" :class="colorClase(turno.respuesta.prediccion.sentimiento)">{{ etiqueta(turno.respuesta.prediccion.sentimiento) }}</span>
+              <p v-if="turno.respuesta.prediccion.confianza_baja" class="aviso">Confianza baja: la probabilidad más alta es menor que {{ porcentaje(turno.respuesta.prediccion.umbral_confianza) }}. Revisa la reseña antes de actuar.</p>
+              <div v-for="(probabilidad, clase) in turno.respuesta.prediccion.probabilidades" :key="clase">
+                <strong>{{ etiqueta(clase) }}:</strong> {{ porcentaje(probabilidad) }}
+                <div class="barra" aria-hidden="true"><div class="progreso" :class="colorClase(clase)" :style="{width: (valido(probabilidad) ? probabilidad * 100 : 0) + '%'}"></div></div>
+              </div>
+              <p>Prioridad sugerida por el backend: <strong>{{ turno.respuesta.prediccion.prioridad_sugerida }}</strong></p>
+            </div>
+
+            <template v-if="turno.respuesta.aspectos_clave.length">
+              <h4>Aspectos de la reseña</h4>
+              <ul><li v-for="a in turno.respuesta.aspectos_clave" :key="a">{{ a }}</li></ul>
+            </template>
+            <template v-if="turno.respuesta.respuesta_sugerida">
+              <h4>Respuesta sugerida para el cliente</h4>
+              <p class="sugerida">{{ turno.respuesta.respuesta_sugerida }}</p>
+            </template>
+            <template v-if="turno.respuesta.acciones_recomendadas.length">
+              <h4>Acciones recomendadas</h4>
+              <ul><li v-for="a in turno.respuesta.acciones_recomendadas" :key="a">{{ a }}</li></ul>
+            </template>
+            <div v-if="turno.respuesta.metricas" class="clasificador">
+              <h4>Métricas reales · {{ turno.respuesta.metricas.fuente }}</h4>
+              <ul>
+                <li v-for="(valor, clave) in turno.respuesta.metricas.valores" :key="clave">{{ nombreMetrica(clave) }}: <strong>{{ porcentaje(valor) }}</strong></li>
+              </ul>
+              <p class="ayuda" style="margin:4px 0">Modelo: {{ turno.respuesta.metricas.modelo_ganador }} · Conjunto de prueba: {{ turno.respuesta.metricas.test_ejemplos }} reseñas</p>
+            </div>
+            <p v-if="turno.respuesta.pregunta_aclaracion && turno.respuesta.pregunta_aclaracion !== turno.respuesta.mensaje" class="aclaracion">{{ turno.respuesta.pregunta_aclaracion }}</p>
+
+            <details class="traza">
+              <summary>Trazabilidad de la ejecución</summary>
+              <dl>
+                <div><dt>ID de ejecución</dt><dd>{{ turno.respuesta.traza.id_ejecucion }}</dd></div>
+                <div><dt>Modalidad · modelo</dt><dd>{{ turno.respuesta.traza.modalidad }} · {{ turno.respuesta.traza.proveedor }} {{ turno.respuesta.traza.modelo }}</dd></div>
+                <div><dt>Ruta seleccionada</dt><dd>{{ turno.respuesta.traza.ruta || 'ninguna' }}</dd></div>
+                <div><dt>Herramienta solicitada / ejecutada</dt><dd>{{ turno.respuesta.traza.herramienta_solicitada || 'ninguna' }} / {{ turno.respuesta.traza.herramienta_ejecutada || 'ninguna' }}</dd></div>
+                <div><dt>Estado de la herramienta</dt><dd>{{ turno.respuesta.traza.estado_herramienta }}</dd></div>
+                <div><dt>Llamadas al LLM</dt><dd>{{ turno.respuesta.traza.llamadas_llm }} de {{ turno.respuesta.traza.limite_llamadas_llm }}</dd></div>
+                <div><dt>Herramientas ejecutadas</dt><dd>{{ turno.respuesta.traza.herramientas_ejecutadas }} de {{ turno.respuesta.traza.limite_herramientas }}</dd></div>
+                <div><dt>Duración</dt><dd>{{ turno.respuesta.traza.duracion_ms }} ms</dd></div>
+              </dl>
+              <template v-if="turno.respuesta.traza.errores.length">
+                <h4>Errores controlados</h4>
+                <ul><li v-for="(e, i) in turno.respuesta.traza.errores" :key="i">{{ e.codigo }} · {{ e.etapa }} · {{ e.mensaje }}</li></ul>
+              </template>
+            </details>
+          </template>
+        </article>
+      </div>
+
+      <div class="agente-formulario">
+        <label for="mensaje-agente">Tu mensaje para el agente</label>
+        <textarea id="mensaje-agente" v-model="mensajeAgente" maxlength="4000" :disabled="enviandoAgente"
+          aria-describedby="contador-agente" @keydown.ctrl.enter.prevent="enviarAgente"
+          placeholder="Ejemplo: Analiza esta reseña y dime cómo responder al cliente: El producto llegó roto."></textarea>
+        <p id="contador-agente" class="contador">{{ mensajeAgente.length }} / 4000 caracteres · Ctrl + Enter para enviar</p>
+        <div class="agente-acciones">
+          <button @click="enviarAgente" :disabled="enviandoAgente || !mensajeAgente.trim()">{{ enviandoAgente ? 'El agente está trabajando…' : 'Enviar al agente' }}</button>
+          <button class="secundario" @click="nuevaConversacion" :disabled="enviandoAgente || !conversacion.length">Nueva conversación</button>
+        </div>
+        <p role="status" aria-live="polite">{{ enviandoAgente ? 'Consultando el router, la herramienta y el especialista…' : '' }}</p>
+        <div v-if="errorAgente" class="resultado error" role="alert">{{ errorAgente }}</div>
+      </div>
+    </section>
 
     <section class="card">
       <h2>Analizar una reseña</h2>
@@ -347,6 +487,7 @@
   <footer>
     Proyecto Integrador - Tópicos y Programación Avanzada
     <p>Isaías David | Kelly Mendoza</p>
+    <p>OpinIA Agent (segundo parcial): Kelly Mendoza</p>
     <p>2026</p>
   </footer>
 
@@ -475,6 +616,86 @@ createApp({
     ]);
     const incompletos = computed(() => indicadores.some(i => !valido(metricas.value?.[i.clave])) || !metricas.value?.modelo_ganador || !parametros.value.nlp__metodo || ngramas.value === 'No disponible' || !valido(metricas.value?.f1_macro_cv) || !valido(metricas.value?.f1_macro_baseline_mayoritaria) || !matrizValida.value || clases.value.some(c => ['precision', 'recall', 'f1-score'].some(k => !valido(reporte(c)[k])) || !esConteo(reporte(c).support)));
 
+    // ---- OpinIA Agent (segundo parcial) ----
+    const LIMITE_MENSAJE_AGENTE = 4000;
+    const LIMITE_TURNOS_AGENTE = 8;
+    const LIMITE_HISTORIAL_AGENTE = 12000;
+    const mensajeAgente = ref('');
+    const conversacion = ref([]);
+    const enviandoAgente = ref(false);
+    const errorAgente = ref('');
+    const estadoAgente = ref(null);
+    const mensajeEstadoAgente = ref('Comprobando la configuración del agente…');
+    let contadorTurnos = 0;
+    const ejemplosAgente = [
+      {nombre: 'Reseña + respuesta al cliente', texto: 'Analiza esta reseña y dime cómo responder al cliente: El producto llegó roto y nadie respondió a mi reclamo'},
+      {nombre: 'Métricas del modelo', texto: '¿Cuál es el F1-score de tu modelo y qué significa?'},
+      {nombre: 'Solicitud incompleta', texto: 'Analiza mi reseña'},
+      {nombre: 'Fuera de alcance', texto: 'Resuelve una ecuación matemática'}
+    ];
+    const etiquetaRuta = r => ({analizar_resena: 'análisis de reseña', atencion_cliente: 'atención al cliente', consultar_metricas: 'métricas del modelo', pedir_informacion: 'pedir información', fuera_de_alcance: 'fuera de alcance'}[r] || r);
+    const etiquetaEstado = e => ({completado: 'Completado', completado_con_respaldo: 'Completado con respaldo', requiere_informacion: 'Requiere información', fuera_de_alcance: 'Fuera de alcance', error: 'Error controlado'}[e] || e);
+    const claseEstado = e => ({completado: 'estado-completado', completado_con_respaldo: 'estado-respaldo', requiere_informacion: 'estado-info', error: 'estado-error'}[e] || '');
+    const nombreMetrica = c => ({accuracy_test: 'Accuracy (prueba)', precision_macro_test: 'Precision macro (prueba)', recall_macro_test: 'Recall macro (prueba)', f1_macro_test: 'F1-score macro (prueba)', f1_macro_cv: 'F1 macro (validación cruzada)', f1_macro_baseline_mayoritaria: 'F1 macro línea base mayoritaria'}[c] || c);
+    const respuestaValida = r => objeto(r) && typeof r.id_ejecucion === 'string' && typeof r.estado === 'string' && typeof r.mensaje === 'string' && objeto(r.traza) && Array.isArray(r.traza.errores) && Array.isArray(r.acciones_recomendadas) && Array.isArray(r.aspectos_clave);
+
+    // Historial acotado igual que en el backend: los turnos más recientes que quepan.
+    function historialParaEnviar() {
+      const turnos = conversacion.value.slice(-LIMITE_TURNOS_AGENTE).map(t => ({
+        rol: t.rol,
+        texto: (t.rol === 'usuario' ? t.texto : [t.respuesta.mensaje, t.respuesta.pregunta_aclaracion].filter((v, i, a) => v && a.indexOf(v) === i).join('\n')).slice(0, LIMITE_MENSAJE_AGENTE)
+      })).filter(t => t.texto.trim());
+      while (turnos.reduce((total, t) => total + t.texto.length, 0) > LIMITE_HISTORIAL_AGENTE) turnos.shift();
+      return turnos;
+    }
+
+    async function consultarEstadoAgente() {
+      try {
+        const respuesta = await fetch('/agente/estado');
+        if (!respuesta.ok) throw new Error();
+        const datos = await respuesta.json();
+        if (!objeto(datos)) throw new Error();
+        estadoAgente.value = datos;
+      } catch (_) {
+        mensajeEstadoAgente.value = 'No se pudo consultar el estado del agente.';
+      }
+    }
+
+    async function enviarAgente() {
+      if (enviandoAgente.value) return;
+      errorAgente.value = '';
+      const texto = mensajeAgente.value;
+      if (!texto.trim()) { errorAgente.value = 'Escribe un mensaje para el agente.'; return; }
+      if (texto.length > LIMITE_MENSAJE_AGENTE) { errorAgente.value = 'El mensaje no puede superar 4000 caracteres.'; return; }
+      const historial = historialParaEnviar();
+      enviandoAgente.value = true;
+      try {
+        const respuesta = await fetch('/agente', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({mensaje: texto, historial})
+        });
+        if (respuesta.status === 422) throw new Error('El mensaje no es válido: revisa que no esté vacío y que no supere 4000 caracteres.');
+        if (respuesta.status === 429) throw new Error('Demasiadas solicitudes al agente. Espera un minuto.');
+        if (!respuesta.ok) throw new Error(await mensajeError(respuesta, 'El agente no está disponible en este momento.'));
+        const datos = await respuesta.json();
+        if (!respuestaValida(datos)) throw new Error('El agente devolvió una respuesta con formato inválido.');
+        conversacion.value.push({id: ++contadorTurnos, rol: 'usuario', texto});
+        conversacion.value.push({id: ++contadorTurnos, rol: 'agente', respuesta: datos});
+        mensajeAgente.value = '';
+      } catch (e) {
+        errorAgente.value = e instanceof TypeError ? 'No se pudo conectar con la API. Comprueba que el servidor esté iniciado.' : e.message;
+      } finally {
+        enviandoAgente.value = false;
+      }
+    }
+
+    function nuevaConversacion() {
+      if (enviandoAgente.value) return;
+      conversacion.value = [];
+      errorAgente.value = '';
+    }
+
     async function analizar() {
       if (cargando.value) return;
       error.value = "";
@@ -568,8 +789,14 @@ createApp({
       prediccion, error, metricas,
       mensajeMetricas, analizar, cargarMetricas, cargandoMetricas,
       indicadores, parametros, clases, reporte, ngramas, matrizValida,
-      comparacion, incompletos, porcentaje, conteo, etiqueta, valido
+      comparacion, incompletos, porcentaje, conteo, etiqueta, valido,
+      mensajeAgente, conversacion, enviandoAgente, errorAgente, estadoAgente, mensajeEstadoAgente,
+      ejemplosAgente, etiquetaRuta, etiquetaEstado, claseEstado, nombreMetrica,
+      historialParaEnviar, consultarEstadoAgente, enviarAgente, nuevaConversacion
     };
+  },
+  mounted() {
+    this.consultarEstadoAgente();
   }
 }).mount("#app");
 </script>
