@@ -1,0 +1,21 @@
+# Instalación completa de OpinIA: primer parcial + OpinIA Agent (segundo parcial).
+# Verificada desde un clon limpio con Python 3.15.2 en Windows 10 (ver docs/evidencias/instalacion-limpia.md).
+# Los archivos requirements-isaias.txt, requirements-kelly.txt y requirements-reproducibles-kelly.txt
+# se conservan sin cambios como registro del primer parcial.
+
+fastapi==0.162.0
+uvicorn==0.54.0
+pydantic==2.14.2
+httpx==0.28.1
+openai==3.66.0
+spacy==3.8.18
+nltk==3.10.4
+scikit-learn==1.9.1
+pandas==3.1.0
+numpy==2.5.4
+joblib==1.6.0
+matplotlib==3.11.2
+pytest==9.2.0
+
+# Modelo lingüístico español de spaCy (publicado por Explosion en GitHub).
+es-core-news-sm @ https://github.com/explosion/spacy-models/releases/download/es_core_news_sm-3.8.0/es_core_news_sm-3.8.0-py3-none-any.whl
