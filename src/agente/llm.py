@@ -56,6 +56,9 @@ _MENSAJES = {
 }
 
 
+CODIGOS_SIN_CREDITO = frozenset({"insufficient_quota", "credit_balance_exhausted", "billing_hard_limit_reached"})
+
+
 def error_llm(codigo: str) -> ErrorLLM:
     return ErrorLLM(codigo, _MENSAJES.get(codigo, _MENSAJES["llm_error"]))
 
@@ -73,7 +76,10 @@ def traducir_error_openai(error: Exception) -> ErrorLLM:
     if isinstance(error, openai.NotFoundError):
         return error_llm("llm_modelo_no_disponible")
     if isinstance(error, openai.RateLimitError):
-        if getattr(error, "code", None) == "insufficient_quota":
+        # Sin saldo, OpenAI responde 429 con type "insufficient_quota" y un code variable
+        # (p. ej. "credit_balance_exhausted"): no es un límite temporal y reintentar no sirve.
+        if (getattr(error, "code", None) in CODIGOS_SIN_CREDITO
+                or getattr(error, "type", None) == "insufficient_quota"):
             return error_llm("llm_sin_credito")
         return error_llm("llm_limite_solicitudes")
     if isinstance(error, openai.APITimeoutError):

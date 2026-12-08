@@ -76,6 +76,12 @@ def _validacion():
      "llm_limite_solicitudes"),
     (openai.RateLimitError("cuota", response=_respuesta(429), body={"code": "insufficient_quota"}),
      "llm_sin_credito"),
+    # Cuerpo observado en la ejecución real del 08/12/2026 con una cuenta sin saldo.
+    (openai.RateLimitError("sin créditos", response=_respuesta(429),
+                           body={"code": "credit_balance_exhausted", "type": "insufficient_quota"}),
+     "llm_sin_credito"),
+    (openai.RateLimitError("sin créditos", response=_respuesta(429), body={"code": None, "type": "insufficient_quota"}),
+     "llm_sin_credito"),
     (openai.APITimeoutError(request=_SOLICITUD), "llm_tiempo_agotado"),
     (openai.APIConnectionError(request=_SOLICITUD), "llm_conexion"),
     (openai.BadRequestError("parámetro inválido", response=_respuesta(400), body=None), "llm_solicitud_rechazada"),
