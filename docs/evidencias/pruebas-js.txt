@@ -1,0 +1,7 @@
+# Pruebas JavaScript del frontend (Node de VS Code en modo ELECTRON_RUN_AS_NODE), 2026-12-08T05:28:40-04:00
+$ node tests/test_frontend.cjs
+OK: métricas reales, formatos, datos incompletos, orden de clases, errores, carga y flujo de reseñas con API simulada.
+exit 0
+$ node tests/test_frontend_agente.cjs
+OK: estado, validación, envío, continuación CP-03, historial acotado, duplicados, errores y trazabilidad del agente.
+exit 0
