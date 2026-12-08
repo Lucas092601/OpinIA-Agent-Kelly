@@ -4,8 +4,8 @@ Las evidencias se distinguen por su modalidad:
 
 | Modalidad | Qué es real | Qué es simulado | Archivo |
 |---|---|---|---|
-| **LLM real + pipeline real** | OpenAI, pipeline del primer parcial, métricas | — | `docs/evidencias/escenarios_reales.jsonl` (intento del 08/12/2026: 0/7, cuenta sin créditos) |
-| **LLM real + fallo inyectado** (CP-05) | OpenAI en el router | servicio de predicción (fallo inyectado en el proceso del script) | mismo archivo, campo `componente_simulado` |
+| **LLM real + pipeline real** | LLM (`LLM_PROVEEDOR`: Gemini gratuito u OpenAI), pipeline del primer parcial, métricas | — | `docs/evidencias/escenarios_reales.jsonl` (intento del 08/12/2026: 0/7, cuenta sin créditos) |
+| **LLM real + fallo inyectado** (CP-05) | LLM real en el router | servicio de predicción (fallo inyectado en el proceso del script) | mismo archivo, campo `componente_simulado` |
 | **LLM simulado + pipeline real** | pipeline, métricas, validaciones, registro | decisiones del LLM (guion fijo) | `docs/evidencias/escenarios_simulados.jsonl` |
 | Pruebas automatizadas | pipeline, métricas, validaciones | LLM (guion) y, según la prueba, fallos inyectados | `tests/`, `docs/evidencias/pytest-final.txt` |
 
@@ -40,10 +40,13 @@ y prueban además el modelo ausente y un artefacto alterado.
 `escenarios_reales.jsonl`). El intento reveló que ese código se presentaba como `llm_limite_solicitudes`
 («inténtalo en unos segundos»); se corrigió para clasificarlo como `llm_sin_credito` y se agregó la prueba.
 
-**Pendiente para aprobar en modalidad real:** agregar créditos a la cuenta de OpenAI y ejecutar
+**Alternativa gratuita.** El docente pide un modelo de lenguaje, no uno de pago. Por eso se agregó Gemini (plan gratuito
+de Google AI Studio) y Ollama (local) mediante su API compatible con OpenAI; Gemini quedó como proveedor por defecto.
+
+**Pendiente para aprobar en modalidad real:** configurar `GEMINI_API_KEY` (o créditos de OpenAI) y ejecutar
 `.\.venv\Scripts\python.exe scripts\escenarios_agente.py --modo real`. El script agrega cada caso a
-`docs/evidencias/escenarios_reales.jsonl` con la traza, los identificadores de respuesta de OpenAI
-(`resp_…`) y las verificaciones automáticas.
+`docs/evidencias/escenarios_reales.jsonl` con la traza, el proveedor, los identificadores de respuesta del
+proveedor y las verificaciones automáticas.
 
 ## 2. Pruebas automatizadas
 
@@ -54,10 +57,12 @@ y prueban además el modelo ausente y un artefacto alterado.
 | `tests/test_agente.py` | 60 | Rutas, herramientas, límites, validación de decisiones y salidas, respaldo, errores del LLM, fallos de predicción y métricas, inyección, secretos y registro |
 | `tests/test_api_agente.py` | 24 | HTTP de `/agente`, validación de entrada, 503 sin configuración, límite de frecuencia, CORS, consistencia de las cuatro vías de predicción |
 | `tests/test_llm_openai.py` | 19 | Llamada `responses.parse` con salida estructurada y traducción de 13 errores del SDK sin filtrar detalles |
+| `tests/test_proveedores_gratuitos.py` | 22 | Gemini y Ollama: configuración, fábrica de proveedores, `chat.completions.parse` (json_schema), validación local (json_object), respuestas inválidas, errores (clave inválida 400 de Gemini, límite, conexión), estado y 503 sin clave |
 | `tests/test_frontend.cjs` | 1 script | Primer parcial (sin cambios) |
 | `tests/test_frontend_agente.cjs` | 1 script | Panel del agente: validación, envío, continuación CP-03, historial acotado, duplicados, errores |
 
-Resultado (08/12/2026): **140 aprobadas** en la carpeta de trabajo (138 antes de la corrección de `llm_sin_credito`) y
+Resultado (08/12/2026): **162 aprobadas** en la carpeta de trabajo (138 antes de la corrección de `llm_sin_credito`, 140
+antes de agregar Gemini y Ollama) y
 **136 aprobadas, 2 omitidas** en un clon limpio del commit `ea7f74f`; ambas pruebas JavaScript OK. Evidencias: `docs/evidencias/pytest-final.txt`, `pruebas-js.txt` e
 `instalacion-limpia.md`; resumen en la sección 4 de `docs/auditoria_final.md`.
 

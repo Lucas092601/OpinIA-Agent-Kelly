@@ -15,7 +15,8 @@ solicitudes fuera de su dominio.
 | **Rama del agente** | `opinia-agent` (el historial del primer parcial se conserva completo) |
 
 **Tecnologías:** Python 3.15, FastAPI, Pydantic, Vue 3, scikit-learn (TF-IDF + regresión logística), spaCy,
-NLTK, joblib, OpenAI Responses API con Structured Outputs (SDK `openai` 3.66.0), pytest.
+NLTK, joblib, SDK `openai` 3.66.0 con salidas estructuradas hacia un LLM configurable: **Google Gemini
+(plan gratuito, por defecto)**, OpenAI Responses API (de pago) u Ollama (local), pytest.
 
 ## Arquitectura y patrones
 
@@ -46,8 +47,9 @@ Límites por solicitud: 2 llamadas al LLM, 1 herramienta, mensaje de 4000 caract
 
 - Windows 10/11 con PowerShell y Git.
 - **Python 3.15** (instalación verificada con 3.15.2). Comprobar con `py -0p`.
-- Internet para instalar dependencias, llamar a OpenAI y cargar Vue desde su CDN.
-- Una clave de API de OpenAI con crédito (solo para `POST /agente`; el resto funciona sin ella).
+- Internet para instalar dependencias, llamar al LLM y cargar Vue desde su CDN.
+- Para `POST /agente`, un LLM: una clave **gratuita** de Gemini (cuenta de Google, sin tarjeta), una clave de
+  OpenAI con créditos u Ollama instalado. El resto de la aplicación funciona sin LLM.
 - Opcional: Node.js LTS para las pruebas JavaScript (verificadas con el Node v24 que incluye VS Code).
 
 ## Instalación
@@ -90,8 +92,17 @@ verificó en un clon y un entorno nuevos: ver [`docs/evidencias/instalacion-limp
 Copy-Item .env.example .env
 ```
 
-Editar `.env` y completar `OPENAI_API_KEY=` con la clave propia. `OPENAI_MODEL` viene con `gpt-5.4-mini`.
-`.env` está excluido de Git. La clave solo la lee el backend: no llega al navegador, no aparece en la traza
+Elegir el LLM con `LLM_PROVEEDOR` en `.env`:
+
+| `LLM_PROVEEDOR` | Costo | Qué completar |
+|---|---|---|
+| `gemini` (por defecto) | Gratis dentro de los límites del plan gratuito | `GEMINI_API_KEY` (crear en https://aistudio.google.com/apikey) y `GEMINI_MODEL` |
+| `openai` | De pago, requiere créditos | `OPENAI_API_KEY` y `OPENAI_MODEL` (`gpt-5.4-mini`) |
+| `ollama` | Gratis, se ejecuta en el equipo | `OLLAMA_MODEL` (modelo descargado con `ollama pull`); sin clave |
+
+Gemini y Ollama se usan por su API compatible con OpenAI (Chat Completions); OpenAI, por la Responses API.
+En el plan gratuito de Gemini, Google puede usar el contenido enviado para mejorar sus productos: usar
+reseñas de ejemplo, no datos reales de clientes. `.env` está excluido de Git. La clave solo la lee el backend: no llega al navegador, no aparece en la traza
 y se oculta en los registros. Para comprobar la clave y el modelo **sin generar texto**:
 
 ```powershell
@@ -187,7 +198,8 @@ Guion completo, preguntas probables y plan alternativo sin internet en [`docs/gu
 
 ## Limitaciones
 
-- Las evidencias con OpenAI real dependen de configurar una clave; ver `docs/matriz_pruebas.md`.
+- Las evidencias con un LLM real dependen de configurar una clave; ver `docs/matriz_pruebas.md`.
+- El plan gratuito de Gemini tiene límites de solicitudes por minuto y por día que fija Google.
 - El clasificador del primer parcial tiene F1 macro 0,604; algunas reseñas claras obtienen confianza baja
   (la de CP-01: negativo 39,1 %). El agente lo muestra en lugar de ocultarlo.
 - La validación de cifras revisa porcentajes y fracciones, no afirmaciones cualitativas.
@@ -200,10 +212,14 @@ Guion completo, preguntas probables y plan alternativo sin internet en [`docs/gu
 |---|---|
 | `py -3.15` no encuentra Python | Instalar Python 3.15 desde python.org y comprobar con `py -0p`. |
 | No se puede activar `.venv` por la política de ejecución | No hace falta activarlo: usar siempre `.\.venv\Scripts\python.exe`. |
-| `503 · OpinIA Agent no está configurado` | Falta `.env` o `OPENAI_API_KEY` / `OPENAI_MODEL`; reiniciar Uvicorn tras editarlo. |
+| `503 · OpinIA Agent no está configurado` | El mensaje indica qué variable falta según `LLM_PROVEEDOR` (p. ej. `GEMINI_API_KEY`); completarla y reiniciar Uvicorn. |
+| Traza con `llm_autenticacion` usando Gemini | La clave de AI Studio no es válida: crear otra en https://aistudio.google.com/apikey. |
+| Traza con `llm_limite_solicitudes` usando Gemini | Se alcanzó el límite del plan gratuito: esperar un minuto (o al día siguiente si es el límite diario). |
+| Traza con `llm_solicitud_rechazada` usando Gemini u Ollama | El modelo rechazó el esquema: poner `LLM_FORMATO_SALIDA=json_object` en `.env` y reiniciar. |
+| Traza con `llm_conexion` usando Ollama | Ollama no está en ejecución: abrir la aplicación Ollama o ejecutar `ollama serve`. |
 | Traza con `llm_autenticacion` | Clave inválida o revocada: generar otra y actualizar `.env`. |
 | Traza con `llm_sin_credito` | La cuenta de OpenAI no tiene créditos (429 `insufficient_quota`): agregarlos en https://platform.openai.com/settings/organization/billing y repetir. |
-| Traza con `llm_modelo_no_disponible` | La cuenta no tiene acceso a `OPENAI_MODEL`; elegir otro modelo con Structured Outputs. |
+| Traza con `llm_modelo_no_disponible` | El modelo configurado no existe para esa cuenta: `--verificar` lista los disponibles; elegir uno y actualizar `.env`. |
 | `429 · Demasiadas solicitudes` | Esperar un minuto o subir `OPINIA_LIMITE_POR_MINUTO` en `.env`. |
 | «El artefacto del modelo no coincide con el registrado» | `artifacts/pipeline.joblib` fue modificado: `git restore artifacts/pipeline.joblib`. |
 | Página en blanco | Sin internet (Vue por CDN) o se abrió el HTML como archivo local. |

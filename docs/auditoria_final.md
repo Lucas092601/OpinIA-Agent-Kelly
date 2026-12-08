@@ -63,6 +63,8 @@ se reemplazan por los resultados reales de la sección 4.
 | `efd2e8a` | Panel OpinIA Agent en la interfaz Vue con conversación, resultados reales y trazabilidad. |
 | `90bc22b` | Pruebas del agente, de la API, del adaptador OpenAI y del frontend. |
 | `ea7f74f` | Script de los cinco escenarios (real y simulado), `requirements.txt` y evidencia simulada. |
+| `f25fec6` | La falta de créditos de OpenAI (429 `credit_balance_exhausted`) se informa como `llm_sin_credito`. |
+| `b95907a` | LLM gratuito: `LLM_PROVEEDOR` = `gemini` (plan gratuito, por defecto), `openai` u `ollama`; adaptador Chat Completions con el mismo esquema y validación. |
 
 Las funciones del primer parcial (`/health`, `/preprocesar`, `/predecir`, `/metricas`, `/experimentos` y su interfaz)
 se conservan y sus pruebas originales siguen pasando sin modificaciones.
@@ -71,7 +73,7 @@ se conservan y sus pruebas originales siguen pasando sin modificaciones.
 
 | Verificación | Resultado | Evidencia |
 |---|---|---|
-| `pytest tests -v -rs` en la carpeta de trabajo | **140 aprobadas, 0 fallidas, 0 omitidas** (incluye las 2 pruebas que requieren el artefacto local de Kelly) | `docs/evidencias/pytest-final.txt` |
+| `pytest tests -v -rs` en la carpeta de trabajo | **162 aprobadas, 0 fallidas, 0 omitidas** (incluye las 2 pruebas que requieren el artefacto local de Kelly) | `docs/evidencias/pytest-final.txt` |
 | `pytest tests -q -rs` en un clon y entorno nuevos (commit `ea7f74f`) | **136 aprobadas, 2 omitidas** (mismas 2 pruebas; el artefacto no se versiona) | `docs/evidencias/instalacion-limpia.md` |
 | Pruebas JavaScript del primer parcial y del agente | Ambas OK | `docs/evidencias/pruebas-js.txt` |
 | Cinco casos con LLM simulado y pipeline real (`--modo simulado`) | 7/7 aprobados (CP-03 y CP-05 tienen dos pasos) | `docs/evidencias/escenarios_simulados.jsonl` |
@@ -81,7 +83,7 @@ se conservan y sus pruebas originales siguen pasando sin modificaciones.
 | Instalación desde cero con las instrucciones del README | Correcta en un entorno nuevo (Python 3.15.2, 8 min 27 s de instalación) | `docs/evidencias/instalacion-limpia.md` |
 | Diagramas Mermaid (README e informe) | 4 de 4 se analizan y renderizan con Mermaid 11 | Verificación en el navegador integrado |
 
-De las 140 pruebas, 103 son nuevas del agente (2 agregadas tras el intento real, ver abajo); las 37 del primer parcial no se modificaron.
+De las 162 pruebas, 125 son nuevas del agente (2 agregadas tras el intento real y 22 para Gemini y Ollama); las 37 del primer parcial no se modificaron.
 
 **Corrección derivada del intento real.** OpenAI devolvió `code=credit_balance_exhausted` con
 `type=insufficient_quota`, y el adaptador solo reconocía `code=insufficient_quota`: mostraba «límite de
@@ -113,11 +115,11 @@ componente), **PENDIENTE** (no implementado o no cumple), **NO VERIFICABLE** (si
 | R1 | Caso de uso con entrada y resultado verificable | COMPLETO | `src/agente/orquestador.py` `AgenteOpinIA.ejecutar` | CP-01 (negativo 39,1 % del pipeline), traza e `id_ejecucion` | 7/7 escenarios simulados; 60 pruebas del agente | — |
 | R2 | Acceso al agente desde la aplicación web | COMPLETO | `frontend/index.html` `enviarAgente`; `api/agente.py` `POST /agente` | Panel probado en el navegador; prueba JS del agente | JS OK; 24 pruebas de API | Repetir en la demostración con LLM real |
 | R3 | Servicio de predicción original como herramienta y resultado real en el flujo | COMPLETO | `src/agente/herramientas.py` `predecir_sentimiento`; `src/models/servicio_modelo.py` | Cuatro vías con resultado idéntico; el especialista no puede contradecirlo | `test_consistencia_de_las_cuatro_vias`, CP-01, CP-05 | — |
-| R4 | El LLM decide en ejecución: pedir información, ejecutar una operación o responder | **PARCIAL** | `src/agente/router.py`, `src/agente/llm.py` `ProveedorOpenAI.generar` | Lógica de decisión y adaptador probados con LLM y SDK simulados; con OpenAI real, autenticación y modelo verificados y 7 solicitudes rechazadas por falta de créditos | 19 pruebas del adaptador; simulado 7/7; real 0/7 (sin crédito) | **Agregar créditos y repetir `--modo real`** |
+| R4 | El LLM decide en ejecución: pedir información, ejecutar una operación o responder | **PARCIAL** | `src/agente/router.py`, `src/agente/llm.py` (`ProveedorOpenAI`, `ProveedorChatCompatible`) | Lógica de decisión y adaptadores probados con LLM y SDK simulados; con OpenAI real, autenticación y modelo verificados y 7 solicitudes rechazadas por falta de créditos | 41 pruebas de adaptadores; simulado 7/7; real 0/7 (sin crédito) | **Configurar `GEMINI_API_KEY` (gratis) y repetir `--modo real`** |
 | R5 | Validación de entradas y herramientas acotadas | COMPLETO | `src/agente/esquemas.py`; `orquestador.Presupuesto`; `router.validar_decision` | 13 casos 422, 16 decisiones inválidas, presupuesto 2 + 1, 429 | Pruebas aprobadas | — |
 | R6 | Registro de ruta, herramientas, resultados y errores | COMPLETO | `src/agente/registro.py`; `orquestador._registrar` | JSONL sanitizado por ejecución; traza en la respuesta | `test_registro_jsonl_completo_y_sanitizado`, fallo de escritura | — |
 | R7 | Al menos dos patrones agénticos | **PARCIAL** | Tool use: `herramientas.py`; Router y especialistas: `router.py`, `especialistas.py` | Ambos patrones implementados y ejercitados en los cinco casos | Simulado 7/7 | Demostrarlos con el LLM real |
-| R8 | Cinco casos reproducibles con evidencia | **PARCIAL** | `scripts/escenarios_agente.py`; `docs/matriz_pruebas.md` | `escenarios_simulados.jsonl` (7/7) | Simulado APROBADO; real 0/7 por falta de créditos | Agregar créditos y repetir `--modo real` |
+| R8 | Cinco casos reproducibles con evidencia | **PARCIAL** | `scripts/escenarios_agente.py`; `docs/matriz_pruebas.md` | `escenarios_simulados.jsonl` (7/7) | Simulado APROBADO; real 0/7 por falta de créditos | Repetir `--modo real` con Gemini gratuito |
 | R9 | Repositorio individual con versión base, historial de autoría e instrucciones | **PARCIAL** | `README.md`, `requirements.txt`, `.env.example` | Historial y etiqueta conservados; instalación limpia verificada | 136/2 en clon limpio | Crear el repositorio individual, completar `URL_DEL_REPOSITORIO_INDIVIDUAL` en el README y publicar |
 | R10 | Informe breve: diagrama, patrones, matriz y declaración de IA | **PARCIAL** | `docs/informe_final.md` | 20 puntos pedidos cubiertos; 3 diagramas Mermaid verificados | — | Actualizar la columna «LLM real» tras ejecutar los casos |
 | R11 | Defensa de dos minutos | **PARCIAL** | `docs/guion_defensa.md` | Guion de 60–75 s, preguntas y plan alternativo | — | Ensayo de la estudiante y demostración con clave configurada |
@@ -126,5 +128,5 @@ componente), **PENDIENTE** (no implementado o no cumple), **NO VERIFICABLE** (si
 | S3 | Pruebas del primer parcial que dependen del artefacto local | COMPLETO | `tests/test_experimentos_finales_kelly.py` | Artefacto con SHA-256 igual al manifiesto | 7/7 con el artefacto; omitidas en clon limpio por diseño | — |
 
 **Conclusión:** el agente está implementado, probado y documentado. La entrega **no está lista** hasta cerrar los
-dos pendientes que requieren a la estudiante: (1) agregar créditos a la cuenta de OpenAI (la clave ya está
-configurada y verificada) y repetir la ejecución real de los cinco casos (R4, R7, R8, R10) y (2) crear el repositorio individual y autorizar la publicación (R9).
+dos pendientes que requieren a la estudiante: (1) crear la clave gratuita de Gemini, ponerla en `GEMINI_API_KEY`
+y repetir la ejecución real de los cinco casos (R4, R7, R8, R10) y (2) crear el repositorio individual y autorizar la publicación (R9).

@@ -40,7 +40,7 @@ flowchart LR
   F -->|"POST /agente"| A["FastAPI · api/agente.py<br/>validación + límite de frecuencia"]
   F -->|"/preprocesar · /predecir · /metricas · /experimentos"| M["FastAPI · api/main.py<br/>primer parcial"]
   A --> O["Orquestador<br/>src/agente/orquestador.py"]
-  O <-->|"Structured Outputs<br/>máx. 2 llamadas"| L[("OpenAI Responses API<br/>OPENAI_MODEL")]
+  O <-->|"salida estructurada<br/>máx. 2 llamadas"| L[("LLM configurable · LLM_PROVEEDOR<br/>Gemini gratuito · OpenAI · Ollama")]
   O --> H["Herramientas<br/>src/agente/herramientas.py"]
   H --> S["servicio_modelo<br/>pipeline.joblib (SHA-256)"]
   H --> SM["servicio_metricas<br/>metricas.json"]
@@ -51,6 +51,11 @@ flowchart LR
 `POST /predecir` y la herramienta `predecir_sentimiento` llaman a la **misma** función
 `servicio_modelo.predecir_sentimiento`. Antes de deserializar el `joblib`, el servicio verifica su SHA-256
 contra el valor registrado en `resultados_finales_kelly_entrega/manifest.json`.
+
+El LLM es intercambiable con `LLM_PROVEEDOR`: **Gemini** (plan gratuito de Google AI Studio, por defecto) y
+**Ollama** (local) se usan con `chat.completions.parse` de su API compatible con OpenAI; **OpenAI** (de pago), con
+`responses.parse`. Los tres reciben el mismo esquema Pydantic, y el router, las herramientas, las validaciones y
+el registro son los mismos. Se agregó la opción gratuita porque el enunciado exige un modelo de lenguaje, no uno de pago.
 
 ## 4. Flujo agéntico y patrones
 
@@ -91,7 +96,7 @@ sequenceDiagram
   participant F as Frontend Vue
   participant A as POST /agente
   participant O as Orquestador
-  participant L as OpenAI
+  participant L as LLM (Gemini u OpenAI)
   participant H as predecir_sentimiento
   participant P as Pipeline original
   participant R as Registro JSONL
@@ -178,20 +183,22 @@ Comando `.\.venv\Scripts\python.exe -m pytest tests -v` (Python 3.15.2, Windows 
 
 | Entorno | Resultado | Evidencia |
 |---|---|---|
-| Carpeta de trabajo (con el artefacto local de reproducción de Kelly) | **140 aprobadas**, 0 fallidas | [`pytest-final.txt`](evidencias/pytest-final.txt) |
+| Carpeta de trabajo (con el artefacto local de reproducción de Kelly) | **162 aprobadas**, 0 fallidas | [`pytest-final.txt`](evidencias/pytest-final.txt) |
 | Clon y entorno nuevos, solo archivos versionados | **136 aprobadas, 2 omitidas** (necesitan el artefacto no versionado) | [`instalacion-limpia.md`](evidencias/instalacion-limpia.md) |
 | JavaScript: `test_frontend.cjs` y `test_frontend_agente.cjs` | Ambas OK | [`pruebas-js.txt`](evidencias/pruebas-js.txt) |
 | Cinco casos con LLM simulado y pipeline real | 7/7 aprobados | [`escenarios_simulados.jsonl`](evidencias/escenarios_simulados.jsonl) |
 | Cinco casos con OpenAI real | **0/7**: clave y modelo verificados, pero OpenAI respondió 429 «sin créditos»; el agente no ejecutó herramientas | [`escenarios_reales.jsonl`](evidencias/escenarios_reales.jsonl) |
 
-De las 140 pruebas, 103 son del agente (60 de orquestación, 24 de API y 19 del adaptador OpenAI) y 37 son del
+De las 162 pruebas, 125 son del agente (60 de orquestación, 24 de API, 19 del adaptador OpenAI y 22 de Gemini y Ollama) y 37 son del
 primer parcial, que siguen sin modificaciones. La interfaz se verificó en el navegador integrado con el LLM
 simulado (escritorio y 375 px, sin errores de consola).
 
 ## 9. Limitaciones conocidas
 
-- **No hay todavía una ejecución real aprobada**: la clave y el modelo están verificados, pero la cuenta de OpenAI
-  no tiene créditos (429 `insufficient_quota`). Con saldo, el script genera la evidencia en un paso.
+- **No hay todavía una ejecución real aprobada**: con OpenAI, la clave y el modelo están verificados, pero la cuenta
+  no tiene créditos (429 `insufficient_quota`). Con la clave gratuita de Gemini, el script genera la evidencia en un paso.
+- El plan gratuito de Gemini tiene límites de uso y Google puede usar el contenido enviado para mejorar sus
+  productos: por eso los casos usan reseñas de ejemplo.
 - El clasificador tiene F1 macro 0,604 y recall de la clase neutra 0,367; la reseña de CP-01 obtiene solo 39,1 %.
   El agente lo advierte («confianza baja»), pero no corrige al modelo.
 - La validación de cifras revisa porcentajes y fracciones; no puede verificar afirmaciones cualitativas del texto.
@@ -213,5 +220,6 @@ con el proveedor real para completar la evidencia.
   parcial se elaboraron con asistencia de **Claude (Anthropic)** en Claude Code. Los requisitos, el alcance, las
   decisiones (trabajar sobre el primer parcial y no usar el agente del otro integrante) y la revisión final son
   responsabilidad de la estudiante. Los commits llevan la línea `Co-Authored-By: Claude`.
-- **Ejecución:** el agente usa un modelo de OpenAI (`OPENAI_MODEL`) como componente del sistema para enrutar y redactar.
+- **Ejecución:** el agente usa un modelo de lenguaje configurable (Gemini en su plan gratuito por defecto, OpenAI u
+  Ollama) como componente del sistema para enrutar y redactar.
 - El trabajo del primer parcial conserva la autoría registrada en Git y en `CONTRIBUCIONES.md`.

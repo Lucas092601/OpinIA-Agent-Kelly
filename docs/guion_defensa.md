@@ -4,12 +4,12 @@ Objetivo: demostrar en **60–75 segundos** y dejar unos 45 segundos para pregun
 
 ## Antes de entrar (5 minutos antes)
 
-1. Comprobar la clave sin gastar tokens:
+1. Comprobar la clave y el modelo configurados en `.env` (`LLM_PROVEEDOR`) sin generar texto:
    `.\.venv\Scripts\python.exe scripts\escenarios_agente.py --modo real --verificar`
 2. Iniciar el backend y dejar la terminal abierta:
    `.\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000`
 3. Abrir `http://127.0.0.1:8000/` (la página carga Vue desde internet; abrirla antes deja la librería en caché).
-4. Verificar que el panel diga «Modelo de lenguaje: gpt-5.4-mini · Clasificador: disponible».
+4. Verificar que el panel muestre el modelo configurado (p. ej. `gemini-2.5-flash`) y «Clasificador: disponible».
 5. Pulsar «Nueva conversación» si hay mensajes anteriores.
 6. Tener abiertos en el editor `src/agente/router.py`, `src/agente/herramientas.py` y `docs/evidencias/`.
 
@@ -42,7 +42,7 @@ Resultados que se esperan (verificados con el pipeline real; el texto exacto del
 | Analiza mi reseña | `pedir_informacion` | ninguna | pregunta de aclaración; 1 llamada al LLM |
 | Ecuación | `fuera_de_alcance` | ninguna | mensaje de alcance; 1 llamada al LLM |
 
-## Plan alternativo si falla internet u OpenAI
+## Plan alternativo si falla internet o el proveedor del LLM
 
 Decirlo con claridad: «No hay conexión con el proveedor; muestro evidencia previa y una ejecución simulada».
 
