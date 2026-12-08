@@ -45,7 +45,7 @@ def salida_analisis(sentimiento, explicacion=None, decision_="responder", pregun
 
 
 VARIABLES_DE_PROVEEDOR = ("LLM_PROVEEDOR", "LLM_FORMATO_SALIDA", "LLM_MODEL", "GEMINI_API_KEY", "GEMINI_MODEL",
-                          "OLLAMA_MODEL", "OLLAMA_BASE_URL")
+                          "OLLAMA_MODEL", "OLLAMA_BASE_URL", "GEMINI_MODELOS_RESPALDO", "OLLAMA_MODELOS_RESPALDO")
 
 
 @pytest.fixture(autouse=True)

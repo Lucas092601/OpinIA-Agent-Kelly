@@ -66,15 +66,32 @@ class AgenteOpinIA:
     # -- llamadas al LLM ---------------------------------------------------
     def _llamar_llm(self, contexto: dict, etapa: str, instrucciones: str, entrada: str, esquema):
         contexto["presupuesto"].consumir_llm()
-        resultado = self.proveedor.generar(etapa=etapa, instrucciones=instrucciones,
-                                           entrada=entrada, esquema=esquema)
+        try:
+            resultado = self.proveedor.generar(etapa=etapa, instrucciones=instrucciones,
+                                               entrada=entrada, esquema=esquema)
+        except ErrorLLM as error:
+            self._anotar_respaldo(contexto, etapa, getattr(error, "modelos_fallidos", []), None)
+            raise
+        modelo_usado = getattr(resultado, "modelo_usado", None)
+        self._anotar_respaldo(contexto, etapa, getattr(resultado, "modelos_fallidos", []), modelo_usado)
+        if modelo_usado:
+            contexto["modelos_usados"].append(modelo_usado)
         contexto["llamadas"].append({
             "etapa": etapa,
             "id_respuesta_proveedor": resultado.id_respuesta,
             "modelo_respuesta": resultado.modelo_respuesta,
+            "modelo_usado": modelo_usado,
             "tokens": resultado.tokens,
         })
         return resultado.datos
+
+    def _anotar_respaldo(self, contexto: dict, etapa: str, fallidos: list, modelo_usado: str | None) -> None:
+        """Deja en la traza cada modelo que falló antes de usar uno de respaldo."""
+        for fallo in fallidos:
+            destino = (f"respondió el modelo de respaldo {modelo_usado}." if modelo_usado
+                       else "se probó el siguiente modelo.")
+            self._error(contexto, "llm_modelo_respaldo", etapa,
+                        f"El modelo {fallo['modelo']} no respondió ({fallo['codigo']}); {destino}")
 
     # -- flujo principal ---------------------------------------------------
     def ejecutar(self, solicitud: SolicitudAgente) -> RespuestaAgente:
@@ -83,6 +100,7 @@ class AgenteOpinIA:
             "id": uuid.uuid4().hex,
             "presupuesto": Presupuesto(),
             "llamadas": [],
+            "modelos_usados": [],
             "errores": [],
             "ruta": None,
             "herramienta_solicitada": None,
@@ -194,7 +212,8 @@ class AgenteOpinIA:
             id_ejecucion=contexto["id"],
             modalidad=self.proveedor.modalidad,
             proveedor=self.proveedor.nombre,
-            modelo=self.proveedor.modelo,
+            # El modelo que respondió de verdad (o los dos, si router y especialista usaron distintos).
+            modelo=", ".join(dict.fromkeys(contexto["modelos_usados"])) or self.proveedor.modelo,
             ruta=contexto["ruta"],
             herramienta_solicitada=contexto["herramienta_solicitada"],
             herramienta_ejecutada=contexto["herramienta_ejecutada"],
@@ -222,6 +241,7 @@ class AgenteOpinIA:
             "commit": commit_actual(),
             "proveedor": self.proveedor.nombre,
             "modelo": self.proveedor.modelo,
+            "modelos_usados": list(dict.fromkeys(contexto["modelos_usados"])),
             "modalidad": self.proveedor.modalidad,
             "entrada": {
                 "mensaje": recortar(redactar(solicitud.mensaje), 500),

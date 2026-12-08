@@ -96,6 +96,7 @@ def estado_agente():
         "api": configuracion.api,
         "formato_salida": configuracion.formato_salida if configuracion.api == "chat" else "json_schema",
         "modelo": configuracion.modelo,
+        "modelos_respaldo": list(configuracion.modelos_respaldo),
         "modelo_original_disponible": servicio_modelo.RUTA_MODELO.is_file(),
         "limites": {
             "llamadas_llm_por_solicitud": MAX_LLAMADAS_LLM,

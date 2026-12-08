@@ -6,6 +6,10 @@ LLM_PROVEEDOR elige el modelo de lenguaje:
           GEMINI_API_KEY y GEMINI_MODEL.
   ollama  Modelo local y gratuito servido por Ollama: OLLAMA_MODEL (sin clave).
 
+GEMINI_MODELOS_RESPALDO y OLLAMA_MODELOS_RESPALDO (opcionales) son listas separadas
+por comas: si el modelo principal está saturado (HTTP 5xx), no existe, agota el
+tiempo o el límite de solicitudes, el adaptador prueba el siguiente modelo.
+
 Las claves se leen solo del entorno o del archivo .env del backend. Nunca se
 guardan en esta configuración, no se registran y no se envían al frontend.
 """
@@ -22,12 +26,16 @@ MAX_HERRAMIENTAS = 1
 
 # api: "responses" (Responses API de OpenAI) o "chat" (Chat Completions compatible con OpenAI).
 PROVEEDORES = {
-    "openai": {"clave": "OPENAI_API_KEY", "modelo": "OPENAI_MODEL", "base_url": None, "api": "responses"},
+    "openai": {"clave": "OPENAI_API_KEY", "modelo": "OPENAI_MODEL", "base_url": None, "api": "responses",
+               "respaldo": None},
     "gemini": {"clave": "GEMINI_API_KEY", "modelo": "GEMINI_MODEL",
-               "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/", "api": "chat"},
-    "ollama": {"clave": None, "modelo": "OLLAMA_MODEL", "base_url": "http://localhost:11434/v1/", "api": "chat"},
+               "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/", "api": "chat",
+               "respaldo": "GEMINI_MODELOS_RESPALDO"},
+    "ollama": {"clave": None, "modelo": "OLLAMA_MODEL", "base_url": "http://localhost:11434/v1/", "api": "chat",
+               "respaldo": "OLLAMA_MODELOS_RESPALDO"},
 }
 FORMATOS_SALIDA = ("json_schema", "json_object")
+MAX_MODELOS_RESPALDO = 3
 
 
 def cargar_env(ruta: Path = RAIZ / ".env") -> None:
@@ -70,6 +78,18 @@ def _decimal(nombres: tuple[str, ...], defecto: float, minimo: float, maximo: fl
     return min(max(valor, minimo), maximo)
 
 
+def _lista_modelos(variable: str | None, principal: str | None) -> tuple[str, ...]:
+    """Modelos de respaldo sin vacíos, sin repetir y sin el modelo principal (máximo 3)."""
+    if not variable:
+        return ()
+    modelos: list[str] = []
+    for nombre in (_variable(variable) or "").split(","):
+        nombre = nombre.strip()
+        if nombre and nombre != principal and nombre not in modelos:
+            modelos.append(nombre)
+    return tuple(modelos[:MAX_MODELOS_RESPALDO])
+
+
 @dataclass(frozen=True)
 class ConfiguracionAgente:
     proveedor: str
@@ -85,6 +105,7 @@ class ConfiguracionAgente:
     variable_clave: str | None = "OPENAI_API_KEY"
     variable_modelo: str = "OPENAI_MODEL"
     formato_salida: str = "json_schema"
+    modelos_respaldo: tuple[str, ...] = ()
 
     @property
     def proveedor_valido(self) -> bool:
@@ -100,15 +121,17 @@ def leer_configuracion() -> ConfiguracionAgente:
     if not directorio.is_absolute():
         directorio = RAIZ / directorio
     proveedor = (_variable("LLM_PROVEEDOR") or "openai").lower()
-    preset = PROVEEDORES.get(proveedor, {"clave": None, "modelo": "LLM_MODEL", "base_url": None, "api": "chat"})
+    preset = PROVEEDORES.get(proveedor, {"clave": None, "modelo": "LLM_MODEL", "base_url": None, "api": "chat",
+                                         "respaldo": None})
     variable_clave = preset["clave"]
     base_url = preset["base_url"]
     if proveedor == "ollama":
         base_url = _variable("OLLAMA_BASE_URL") or base_url
     formato = (_variable("LLM_FORMATO_SALIDA") or "json_schema").lower()
+    modelo = _variable(preset["modelo"])
     return ConfiguracionAgente(
         proveedor=proveedor,
-        modelo=_variable(preset["modelo"]),
+        modelo=modelo,
         # Ollama corre en el equipo local y no usa clave.
         clave_configurada=True if variable_clave is None else bool(_variable(variable_clave)),
         tiempo_espera_s=_decimal(("LLM_TIMEOUT_SECONDS", "OPENAI_TIMEOUT_SECONDS"), 30.0, 5.0, 300.0),
@@ -121,6 +144,7 @@ def leer_configuracion() -> ConfiguracionAgente:
         variable_clave=variable_clave,
         variable_modelo=preset["modelo"],
         formato_salida=formato if formato in FORMATOS_SALIDA else "json_schema",
+        modelos_respaldo=_lista_modelos(preset.get("respaldo"), modelo),
     )
 
 

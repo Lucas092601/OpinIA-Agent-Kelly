@@ -5,7 +5,9 @@ Structured Outputs (text_format = modelo Pydantic).
 ProveedorChatCompatible usa Chat Completions con la API compatible con OpenAI
 de Gemini (plan gratuito) u Ollama (local). Pide la salida con el esquema JSON
 (json_schema) o, si el modelo no lo admite bien, como objeto JSON (json_object);
-en ambos casos el backend la valida con el mismo modelo Pydantic.
+en ambos casos el backend la valida con el mismo modelo Pydantic. Si el modelo
+principal está saturado o no responde, prueba los modelos de respaldo configurados
+y lo deja indicado en el resultado.
 Los errores del SDK se traducen a códigos controlados sin copiar el mensaje
 original, que podría incluir fragmentos de la clave o detalles internos.
 """
@@ -25,6 +27,8 @@ class ErrorLLM(RuntimeError):
         super().__init__(mensaje_publico)
         self.codigo = codigo
         self.mensaje_publico = mensaje_publico
+        # Modelos que fallaron antes de este error cuando hay modelos de respaldo.
+        self.modelos_fallidos: list[dict] = []
 
 
 @dataclass
@@ -33,6 +37,9 @@ class ResultadoLLM:
     id_respuesta: str | None = None
     modelo_respuesta: str | None = None
     tokens: dict = field(default_factory=dict)
+    # Modelo que respondió y modelos que fallaron antes (solo con modelos de respaldo).
+    modelo_usado: str | None = None
+    modelos_fallidos: list[dict] = field(default_factory=list)
 
 
 class ProveedorLLM(Protocol):
@@ -62,6 +69,13 @@ _MENSAJES = {
 
 
 CODIGOS_SIN_CREDITO = frozenset({"insufficient_quota", "credit_balance_exhausted", "billing_hard_limit_reached"})
+
+# Fallos propios de un modelo concreto (saturado, inexistente, lento o sin cupo): otro modelo
+# del mismo proveedor puede responder. Una clave inválida, la falta de crédito o la falta de
+# conexión afectan a todos los modelos, así que con ellos no se cambia de modelo.
+CODIGOS_CAMBIO_DE_MODELO = frozenset({
+    "llm_error_proveedor", "llm_modelo_no_disponible", "llm_tiempo_agotado", "llm_limite_solicitudes",
+})
 
 
 def error_llm(codigo: str) -> ErrorLLM:
@@ -168,13 +182,14 @@ class ProveedorChatCompatible:
 
     def __init__(self, nombre: str, modelo: str, base_url: str, variable_clave: str | None,
                  tiempo_espera_s: float = 30.0, reintentos: int = 1, max_tokens_salida: int = 1200,
-                 formato_salida: str = "json_schema", cliente=None):
+                 formato_salida: str = "json_schema", cliente=None, modelos_respaldo=()):
         if not modelo:
             raise ValueError("Falta el modelo del proveedor.")
         if formato_salida not in ("json_schema", "json_object"):
             raise ValueError("formato_salida debe ser json_schema o json_object.")
         self.nombre = nombre
         self.modelo = modelo
+        self.modelos_respaldo = tuple(m for m in modelos_respaldo if m and m != modelo)
         self.max_tokens_salida = max_tokens_salida
         self.formato_salida = formato_salida
         if cliente is None:
@@ -203,15 +218,33 @@ class ProveedorChatCompatible:
 
     def generar(self, *, etapa: str, instrucciones: str, entrada: str,
                 esquema: type[BaseModel]) -> ResultadoLLM:
+        """Prueba el modelo principal y, si falla por un motivo propio del modelo, los de respaldo."""
         mensajes = self._mensajes(instrucciones, entrada, esquema)
+        candidatos = (self.modelo, *self.modelos_respaldo)
+        fallidos: list[dict] = []
+        for indice, modelo in enumerate(candidatos):
+            try:
+                resultado = self._generar_con(modelo, mensajes, esquema)
+            except ErrorLLM as error:
+                if error.codigo in CODIGOS_CAMBIO_DE_MODELO and indice + 1 < len(candidatos):
+                    fallidos.append({"modelo": modelo, "codigo": error.codigo})
+                    continue
+                error.modelos_fallidos = fallidos
+                raise
+            resultado.modelo_usado = modelo
+            resultado.modelos_fallidos = fallidos
+            return resultado
+        raise error_llm("llm_error")  # no se alcanza: siempre hay al menos un candidato
+
+    def _generar_con(self, modelo: str, mensajes: list[dict], esquema: type[BaseModel]) -> ResultadoLLM:
         try:
             if self.formato_salida == "json_schema":
                 respuesta = self._cliente.chat.completions.parse(
-                    model=self.modelo, messages=mensajes, response_format=esquema,
+                    model=modelo, messages=mensajes, response_format=esquema,
                     max_tokens=self.max_tokens_salida)
             else:
                 respuesta = self._cliente.chat.completions.create(
-                    model=self.modelo, messages=mensajes, response_format={"type": "json_object"},
+                    model=modelo, messages=mensajes, response_format={"type": "json_object"},
                     max_tokens=self.max_tokens_salida)
         except Exception as error:  # noqa: BLE001 - se traduce a un código controlado
             raise traducir_error_openai(error) from None
@@ -267,4 +300,5 @@ def crear_proveedor(configuracion, cliente=None):
     return ProveedorChatCompatible(
         configuracion.proveedor, configuracion.modelo, configuracion.base_url, configuracion.variable_clave,
         configuracion.tiempo_espera_s, configuracion.reintentos, configuracion.max_tokens_salida,
-        configuracion.formato_salida, cliente=cliente)
+        configuracion.formato_salida, cliente=cliente,
+        modelos_respaldo=getattr(configuracion, "modelos_respaldo", ()))
