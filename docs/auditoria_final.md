@@ -122,7 +122,7 @@ componente), **PENDIENTE** (no implementado o no cumple), **NO VERIFICABLE** (si
 | R6 | Registro de ruta, herramientas, resultados y errores | COMPLETO | `src/agente/registro.py`; `orquestador._registrar` | JSONL sanitizado por ejecución; traza en la respuesta | `test_registro_jsonl_completo_y_sanitizado`, fallo de escritura | — |
 | R7 | Al menos dos patrones agénticos | COMPLETO | Tool use: `herramientas.py`; Router y especialistas: `router.py`, `especialistas.py` | Ambos patrones ejercitados en los cinco casos con el LLM simulado y con Gemini real: router y especialista (2 llamadas) más una herramienta del registro cerrado | Simulado 7/7; real 7/7 | — |
 | R8 | Cinco casos reproducibles con evidencia | COMPLETO | `scripts/escenarios_agente.py`; `docs/matriz_pruebas.md` | `escenarios_simulados.jsonl` (7/7) y `escenarios_reales.jsonl` (líneas 15 a 21, 7/7) | Simulado APROBADO; real APROBADO con Gemini | — |
-| R9 | Repositorio individual con versión base, historial de autoría e instrucciones | COMPLETO | `README.md`, `requirements.txt`, `.env.example` | Publicado en https://github.com/Lucas092601/OpinIA-Agent-Kelly (rama `opinia-agent` y etiqueta `entrega-final`); historial conservado; instalación limpia verificada | 136/2 en clon limpio; 160/2 en clon desde GitHub | Volver a publicar (`git push`) para subir la evidencia real |
+| R9 | Repositorio individual con versión base, historial de autoría e instrucciones | COMPLETO | `README.md`, `requirements.txt`, `.env.example` | Publicado en https://github.com/Lucas092601/OpinIA-Agent-Kelly (rama `opinia-agent` y etiqueta `entrega-final`); historial conservado; instalación limpia verificada | 136/2 en clon limpio; 160/2 en clon desde GitHub | — |
 | R10 | Informe breve: diagrama, patrones, matriz y declaración de IA | COMPLETO | `docs/informe_final.md` | 20 puntos pedidos cubiertos; 3 diagramas Mermaid verificados; matriz con las columnas simulada y real | — | — |
 | R11 | Defensa de dos minutos | **PARCIAL** | `docs/guion_defensa.md` | Guion de 60–75 s, preguntas y plan alternativo; la demostración con Gemini real ya funciona en la interfaz | — | Ensayo de la estudiante (solo ella puede hacerlo) |
 | S1 | `.env` excluido y plantilla versionable | COMPLETO | `.gitignore`, `.env.example` | `git check-ignore`; prueba de `.env.example` | Aprobada | — |
@@ -130,5 +130,5 @@ componente), **PENDIENTE** (no implementado o no cumple), **NO VERIFICABLE** (si
 | S3 | Pruebas del primer parcial que dependen del artefacto local | COMPLETO | `tests/test_experimentos_finales_kelly.py` | Artefacto con SHA-256 igual al manifiesto | 7/7 con el artefacto; omitidas en clon limpio por diseño | — |
 
 **Conclusión:** el agente está implementado, probado con el LLM simulado y con Gemini real (7/7), documentado y
-publicado. Para cerrar la entrega quedan dos pasos de la estudiante: volver a publicar con `git push` para que la
-evidencia real llegue a GitHub, y ensayar la defensa (R11).
+publicado en GitHub con la evidencia real. Para cerrar la entrega solo queda un paso de la estudiante: ensayar la
+defensa (R11).
