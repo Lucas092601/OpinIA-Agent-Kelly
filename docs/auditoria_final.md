@@ -97,7 +97,7 @@ y se comprobó con una llamada real mínima rechazada (sin tokens generados).
 |---|---|
 | Rama actual | `opinia-agent` |
 | `upstream` | `https://github.com/IsaiasGutierrezTeran/Proyecto_Topicos.git` (repositorio original) |
-| `origin` | **Sin configurar**: falta la URL del repositorio individual de Kelly |
+| `origin` | `https://github.com/Lucas092601/OpinIA-Agent-Kelly.git` (repositorio individual creado vacío el 08/12/2026) |
 | Etiqueta `entrega-final` | Se conserva y apunta a `dca26d2f95e0ede66693e4cfdc168e26cdc5f25a`, ancestro de `HEAD` |
 | Historial base | Isaias David (14), IsaiasGutierrezTeran (8), Lucas092601 (5), Kelly Mendoza (3): sin cambios |
 | Commits nuevos | Todos de Kelly Mendoza con fechas reales y la línea `Co-Authored-By: Claude Sonnet 5.5`; ningún commit anterior fue reescrito |
@@ -120,7 +120,7 @@ componente), **PENDIENTE** (no implementado o no cumple), **NO VERIFICABLE** (si
 | R6 | Registro de ruta, herramientas, resultados y errores | COMPLETO | `src/agente/registro.py`; `orquestador._registrar` | JSONL sanitizado por ejecución; traza en la respuesta | `test_registro_jsonl_completo_y_sanitizado`, fallo de escritura | — |
 | R7 | Al menos dos patrones agénticos | **PARCIAL** | Tool use: `herramientas.py`; Router y especialistas: `router.py`, `especialistas.py` | Ambos patrones implementados y ejercitados en los cinco casos | Simulado 7/7 | Demostrarlos con el LLM real |
 | R8 | Cinco casos reproducibles con evidencia | **PARCIAL** | `scripts/escenarios_agente.py`; `docs/matriz_pruebas.md` | `escenarios_simulados.jsonl` (7/7) | Simulado APROBADO; real 0/7 por falta de créditos | Repetir `--modo real` con Gemini gratuito |
-| R9 | Repositorio individual con versión base, historial de autoría e instrucciones | **PARCIAL** | `README.md`, `requirements.txt`, `.env.example` | Historial y etiqueta conservados; instalación limpia verificada | 136/2 en clon limpio | Crear el repositorio individual, completar `URL_DEL_REPOSITORIO_INDIVIDUAL` en el README y publicar |
+| R9 | Repositorio individual con versión base, historial de autoría e instrucciones | **PARCIAL** | `README.md`, `requirements.txt`, `.env.example` | Historial y etiqueta conservados; instalación limpia verificada | 136/2 en clon limpio | Repositorio creado (https://github.com/Lucas092601/OpinIA-Agent-Kelly) y `origin` configurado; falta el `git push` de la estudiante |
 | R10 | Informe breve: diagrama, patrones, matriz y declaración de IA | **PARCIAL** | `docs/informe_final.md` | 20 puntos pedidos cubiertos; 3 diagramas Mermaid verificados | — | Actualizar la columna «LLM real» tras ejecutar los casos |
 | R11 | Defensa de dos minutos | **PARCIAL** | `docs/guion_defensa.md` | Guion de 60–75 s, preguntas y plan alternativo | — | Ensayo de la estudiante y demostración con clave configurada |
 | S1 | `.env` excluido y plantilla versionable | COMPLETO | `.gitignore`, `.env.example` | `git check-ignore`; prueba de `.env.example` | Aprobada | — |

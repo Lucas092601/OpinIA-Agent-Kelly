@@ -12,6 +12,7 @@ solicitudes fuera de su dominio.
 | **Autores del primer parcial** | Isaías David (Isaías Gutierrez Teran) y Kelly Mendoza — ver [`CONTRIBUCIONES.md`](CONTRIBUCIONES.md) y `git log` |
 | **Repositorio base** | https://github.com/IsaiasGutierrezTeran/Proyecto_Topicos |
 | **Versión base** | etiqueta `entrega-final` · commit `dca26d2f95e0ede66693e4cfdc168e26cdc5f25a` |
+| **Repositorio individual** | https://github.com/Lucas092601/OpinIA-Agent-Kelly |
 | **Rama del agente** | `opinia-agent` (el historial del primer parcial se conserva completo) |
 
 **Tecnologías:** Python 3.15, FastAPI, Pydantic, Vue 3, scikit-learn (TF-IDF + regresión logística), spaCy,
@@ -57,7 +58,7 @@ Límites por solicitud: 2 llamadas al LLM, 1 herramienta, mensaje de 4000 caract
 Desde PowerShell, en la carpeta donde se quiera el proyecto:
 
 ```powershell
-git clone URL_DEL_REPOSITORIO_INDIVIDUAL OpinIA
+git clone https://github.com/Lucas092601/OpinIA-Agent-Kelly.git OpinIA
 ```
 
 ```powershell
@@ -82,8 +83,8 @@ py -3.15 -m venv .venv
 
 `requirements.txt` instala también el modelo español de spaCy `es_core_news_sm` 3.8.0 desde el repositorio
 oficial de Explosion. NLTK no necesita descargas adicionales (solo se usa el stemmer Snowball).
-`URL_DEL_REPOSITORIO_INDIVIDUAL` es la dirección del repositorio individual de Kelly donde se publica la rama
-`opinia-agent` (el repositorio original del primer parcial no contiene el agente). La secuencia completa se
+El agente está en la rama `opinia-agent` del repositorio individual (el repositorio original del primer
+parcial no lo contiene). La secuencia completa se
 verificó en un clon y un entorno nuevos: ver [`docs/evidencias/instalacion-limpia.md`](docs/evidencias/instalacion-limpia.md).
 
 ## Configuración
