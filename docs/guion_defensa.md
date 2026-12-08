@@ -9,7 +9,7 @@ Objetivo: demostrar en **60–75 segundos** y dejar unos 45 segundos para pregun
 2. Iniciar el backend y dejar la terminal abierta:
    `.\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000`
 3. Abrir `http://127.0.0.1:8000/` (la página carga Vue desde internet; abrirla antes deja la librería en caché).
-4. Verificar que el panel muestre el modelo configurado (p. ej. `gemini-2.5-flash`) y «Clasificador: disponible».
+4. Verificar que el panel muestre el modelo configurado (p. ej. `gemini-3.1-flash-lite`) y «Clasificador: disponible».
 5. Pulsar «Nueva conversación» si hay mensajes anteriores.
 6. Tener abiertos en el editor `src/agente/router.py`, `src/agente/herramientas.py` y `docs/evidencias/`.
 
@@ -46,12 +46,15 @@ Resultados que se esperan (verificados con el pipeline real; el texto exacto del
 
 Decirlo con claridad: «No hay conexión con el proveedor; muestro evidencia previa y una ejecución simulada».
 
-1. Abrir `docs/evidencias/escenarios_reales.jsonl` y mostrar solo las ejecuciones **reales aprobadas**
-   (`"aprobado": true` e `id_respuesta_proveedor` que empiezan por `resp_`). Las 7 primeras líneas son el intento
-   del 08/12/2026 rechazado por falta de créditos: sirven para mostrar el manejo de errores, no como demostración.
+1. Abrir `docs/evidencias/escenarios_reales.jsonl` y mostrar las **ejecuciones reales aprobadas**: líneas 15 a 21,
+   del 08/12/2026 a las 11:35 UTC con Gemini `gemini-3.1-flash-lite`, con `"aprobado": true`, el identificador de
+   respuesta de Gemini y los tokens de cada llamada. Las líneas 1 a 14 son intentos rechazados (OpenAI sin créditos y
+   un modelo de Gemini no disponible): sirven para mostrar el manejo de errores, no como demostración.
 2. Ejecutar la demostración **simulada** (no necesita internet; el pipeline es real):
    `.\.venv\Scripts\python.exe scripts\escenarios_agente.py --modo simulado`
    y decir: «Aquí el LLM está simulado con decisiones fijas; la predicción y las validaciones son reales».
+   Este comando reescribe `docs/evidencias/escenarios_simulados.jsonl`; después de la defensa, recuperar la versión
+   publicada con `git restore docs/evidencias/escenarios_simulados.jsonl`.
 3. Ejecutar las pruebas: `.\.venv\Scripts\python.exe -m pytest tests -q`.
 4. Si la página no carga Vue sin internet, mostrar `POST /predecir` en `http://127.0.0.1:8000/docs`
    (Swagger también usa un CDN; si tampoco carga, usar los pasos 2 y 3).

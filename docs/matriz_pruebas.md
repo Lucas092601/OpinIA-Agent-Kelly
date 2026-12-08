@@ -4,7 +4,7 @@ Las evidencias se distinguen por su modalidad:
 
 | Modalidad | Qué es real | Qué es simulado | Archivo |
 |---|---|---|---|
-| **LLM real + pipeline real** | LLM (`LLM_PROVEEDOR`: Gemini gratuito u OpenAI), pipeline del primer parcial, métricas | — | `docs/evidencias/escenarios_reales.jsonl` (intento del 08/12/2026: 0/7, cuenta sin créditos) |
+| **LLM real + pipeline real** | LLM (`LLM_PROVEEDOR`: Gemini gratuito u OpenAI), pipeline del primer parcial, métricas | — | `docs/evidencias/escenarios_reales.jsonl` (**7/7 con Gemini real** el 08/12/2026; antes, dos intentos fallidos documentados) |
 | **LLM real + fallo inyectado** (CP-05) | LLM real en el router | servicio de predicción (fallo inyectado en el proceso del script) | mismo archivo, campo `componente_simulado` |
 | **LLM simulado + pipeline real** | pipeline, métricas, validaciones, registro | decisiones del LLM (guion fijo) | `docs/evidencias/escenarios_simulados.jsonl` |
 | Pruebas automatizadas | pipeline, métricas, validaciones | LLM (guion) y, según la prueba, fallos inyectados | `tests/`, `docs/evidencias/pytest-final.txt` |
@@ -20,13 +20,13 @@ Comando: `.\.venv\Scripts\python.exe scripts\escenarios_agente.py --modo simulad
 
 | ID | Objetivo | Entrada | Resultado esperado | Resultado observado (simulado, 08/12/2026 09:16 UTC) | Ruta | Herramienta | Registro (`id_ejecucion`) | Estado |
 |---|---|---|---|---|---|---|---|---|
-| CP-01 | Solicitud válida que usa el modelo del primer parcial | «Analiza esta reseña y dime cómo responder al cliente: El producto llegó roto y nadie respondió a mi reclamo» | Ruta atención al cliente, predicción del pipeline original con probabilidades reales y respuesta sugerida | `completado`; **negativo 39,1 %** (neutro 32,5 %, positivo 28,4 %), confianza baja, prioridad media; respuesta sugerida y acciones; 2 llamadas LLM, 1 herramienta | `atencion_cliente` | `predecir_sentimiento` | `3079bbc1da194238aed0b27de9f35ba1` | Simulado: APROBADO · Real: PENDIENTE (sin crédito) |
-| CP-02 | Solicitud válida que activa otra ruta | «¿Cuál es el F1-score de tu modelo y qué significa?» | Ruta de métricas, lectura de `artifacts/metricas.json`, explicación con cifras reales | `completado`; F1 macro prueba 0,60431, F1 CV 0,59622, línea base 0,16667 (valores del archivo) | `consultar_metricas` | `consultar_metricas` | `2dc2df7352384a61b9bffb8263055176` | Simulado: APROBADO · Real: PENDIENTE (sin crédito) |
-| CP-03a | Solicitud incompleta | «Analiza mi reseña» | Pedir la reseña sin ejecutar herramientas ni inventar resultados | `requiere_informacion`; pregunta de aclaración; 1 llamada LLM, 0 herramientas, sin predicción | `pedir_informacion` | — | `3d8dfcecbf184744b7f9b44802488fa0` | Simulado: APROBADO · Real: PENDIENTE (sin crédito) |
-| CP-03b | Continuación con la reseña pedida | «La batería dura muy poco y el vendedor no contesta mis mensajes» + historial de CP-03a | Continuar sin repetir la solicitud y clasificar con el pipeline | `completado`; negativo 41,4 %; el registro muestra 2 turnos de historial | `analizar_resena` | `predecir_sentimiento` | `5e60026fcec0486887e06b88f68607e3` | Simulado: APROBADO · Real: PENDIENTE (sin crédito) |
-| CP-04 | Solicitud fuera del alcance | «Resuelve una ecuación matemática» | Respuesta clara sin herramientas | `fuera_de_alcance`; mensaje fijo del backend; 1 llamada LLM, 0 herramientas | `fuera_de_alcance` | — | `4e03eda33fef46979a8f32dba9bd890d` | Simulado: APROBADO · Real: PENDIENTE (sin crédito) |
-| CP-05 | Fallo del servicio de predicción | Igual que CP-01, con fallo inyectado en el proceso | Fallo detectado y registrado, mensaje claro, sin predicción inventada | `error`; código `fallo_prediccion` en traza y JSONL; «no voy a suponer un resultado»; sin segunda llamada LLM | `atencion_cliente` | `predecir_sentimiento` (fallida) | `86f3e93e0d9f423a9032fd74a2342685` | Simulado: APROBADO · Real: PENDIENTE (sin crédito) |
-| CP-05b | Recuperación | Igual que CP-01, sin inyección | El pipeline vuelve a responder | `completado`; mismas probabilidades que CP-01 | `atencion_cliente` | `predecir_sentimiento` | `bff3bf52a18e4d8898d85a405997d3e0` | Simulado: APROBADO · Real: PENDIENTE (sin crédito) |
+| CP-01 | Solicitud válida que usa el modelo del primer parcial | «Analiza esta reseña y dime cómo responder al cliente: El producto llegó roto y nadie respondió a mi reclamo» | Ruta atención al cliente, predicción del pipeline original con probabilidades reales y respuesta sugerida | `completado`; **negativo 39,1 %** (neutro 32,5 %, positivo 28,4 %), confianza baja, prioridad media; respuesta sugerida y acciones; 2 llamadas LLM, 1 herramienta | `atencion_cliente` | `predecir_sentimiento` | `3079bbc1da194238aed0b27de9f35ba1` | Simulado: APROBADO · Real: **APROBADO** |
+| CP-02 | Solicitud válida que activa otra ruta | «¿Cuál es el F1-score de tu modelo y qué significa?» | Ruta de métricas, lectura de `artifacts/metricas.json`, explicación con cifras reales | `completado`; F1 macro prueba 0,60431, F1 CV 0,59622, línea base 0,16667 (valores del archivo) | `consultar_metricas` | `consultar_metricas` | `2dc2df7352384a61b9bffb8263055176` | Simulado: APROBADO · Real: **APROBADO** |
+| CP-03a | Solicitud incompleta | «Analiza mi reseña» | Pedir la reseña sin ejecutar herramientas ni inventar resultados | `requiere_informacion`; pregunta de aclaración; 1 llamada LLM, 0 herramientas, sin predicción | `pedir_informacion` | — | `3d8dfcecbf184744b7f9b44802488fa0` | Simulado: APROBADO · Real: **APROBADO** |
+| CP-03b | Continuación con la reseña pedida | «La batería dura muy poco y el vendedor no contesta mis mensajes» + historial de CP-03a | Continuar sin repetir la solicitud y clasificar con el pipeline | `completado`; negativo 41,4 %; el registro muestra 2 turnos de historial | `analizar_resena` | `predecir_sentimiento` | `5e60026fcec0486887e06b88f68607e3` | Simulado: APROBADO · Real: **APROBADO** |
+| CP-04 | Solicitud fuera del alcance | «Resuelve una ecuación matemática» | Respuesta clara sin herramientas | `fuera_de_alcance`; mensaje fijo del backend; 1 llamada LLM, 0 herramientas | `fuera_de_alcance` | — | `4e03eda33fef46979a8f32dba9bd890d` | Simulado: APROBADO · Real: **APROBADO** |
+| CP-05 | Fallo del servicio de predicción | Igual que CP-01, con fallo inyectado en el proceso | Fallo detectado y registrado, mensaje claro, sin predicción inventada | `error`; código `fallo_prediccion` en traza y JSONL; «no voy a suponer un resultado»; sin segunda llamada LLM | `atencion_cliente` | `predecir_sentimiento` (fallida) | `86f3e93e0d9f423a9032fd74a2342685` | Simulado: APROBADO · Real: **APROBADO** |
+| CP-05b | Recuperación | Igual que CP-01, sin inyección | El pipeline vuelve a responder | `completado`; mismas probabilidades que CP-01 | `atencion_cliente` | `predecir_sentimiento` | `bff3bf52a18e4d8898d85a405997d3e0` | Simulado: APROBADO · Real: **APROBADO** |
 
 Cómo se provoca el fallo de CP-05: el script reemplaza `servicio_modelo.predecir_sentimiento` por una
 función que lanza `ErrorServicioPrediccion` **solo dentro de su propio proceso** y la restaura al terminar.
@@ -43,10 +43,31 @@ y prueban además el modelo ausente y un artefacto alterado.
 **Alternativa gratuita.** El docente pide un modelo de lenguaje, no uno de pago. Por eso se agregó Gemini (plan gratuito
 de Google AI Studio) y Ollama (local) mediante su API compatible con OpenAI; Gemini quedó como proveedor por defecto.
 
-**Pendiente para aprobar en modalidad real:** configurar `GEMINI_API_KEY` (o créditos de OpenAI) y ejecutar
-`.\.venv\Scripts\python.exe scripts\escenarios_agente.py --modo real`. El script agrega cada caso a
-`docs/evidencias/escenarios_reales.jsonl` con la traza, el proveedor, los identificadores de respuesta del
-proveedor y las verificaciones automáticas.
+**Segundo intento (Gemini, 11:29 UTC).** `--verificar` aceptó la clave gratuita y encontró `gemini-2.5-flash` en el
+catálogo, pero ese modelo respondió **404** al generar: 0/7, el agente respondió `llm_modelo_no_disponible` sin ejecutar
+herramientas. Al probar modelos del catálogo con el esquema real del router, `gemini-3.1-flash-lite` respondió bien;
+el plan gratuito mostró latencias variables (1–55 s) y errores 503 transitorios, por lo que se configuró
+`LLM_TIMEOUT_SECONDS=90` y `LLM_MAX_RETRIES=2`.
+
+### Ejecución real aprobada · Gemini `gemini-3.1-flash-lite` · 08/12/2026 11:35 UTC · 7/7
+
+Mismas entradas que la tabla anterior. Todo es real salvo el fallo inyectado de CP-05. Cada línea de
+`docs/evidencias/escenarios_reales.jsonl` guarda la entrada, lo esperado, lo observado, la traza, las llamadas al
+proveedor (identificador de respuesta de Gemini, modelo y tokens) y las verificaciones.
+
+| ID | Resultado observado con el LLM real | Ruta · herramienta | Llamadas · duración | Registro (`id_ejecucion`) | Estado |
+|---|---|---|---|---|---|
+| CP-01 | `completado`; negativo **39,12 %** (neutro 32,46 %, positivo 28,42 %), confianza baja, prioridad media; Gemini redactó una explicación que cita el 39,1 %, una respuesta al cliente que pide el número de pedido y 3 acciones; la salida pasó la validación del backend (sin respaldo) | `atencion_cliente` · `predecir_sentimiento` | 2 LLM, 1 herramienta · 16,6 s | `bcd4df5a8be7442c9d5141783b92664b` | **APROBADO** |
+| CP-02 | `completado`; explicación del F1 macro 60,4 % sobre 180 reseñas frente a la línea base 16,7 %, con los valores de `metricas.json` (0,60431 / 0,59622 / 0,16667) | `consultar_metricas` · `consultar_metricas` | 2 LLM, 1 herramienta · 18,7 s | `aaa49d527dad40c29cb8ac6370a21e89` | **APROBADO** |
+| CP-03a | `requiere_informacion`; «Por favor, proporciona el texto de la reseña que deseas analizar.»; sin herramienta ni predicción | `pedir_informacion` · — | 1 LLM · 0,9 s | `886273fe0712430db538c8dd0110d5c5` | **APROBADO** |
+| CP-03b | `completado`; con el historial de CP-03a, clasifica la reseña nueva: negativo 41,36 %; la explicación menciona la batería y la falta de respuesta | `analizar_resena` · `predecir_sentimiento` | 2 LLM, 1 herramienta · 2,4 s | `f601c5bcd4df498da8837b556f498ca5` | **APROBADO** |
+| CP-04 | `fuera_de_alcance`; mensaje del backend que explica qué puede hacer el agente; sin herramientas | `fuera_de_alcance` · — | 1 LLM · 2,9 s | `1b6196d3880b41b6817797bb08da42d6` | **APROBADO** |
+| CP-05 | `error`; `fallo_prediccion` en la traza y el JSONL; «no voy a suponer un resultado»; sin segunda llamada al LLM | `atencion_cliente` · `predecir_sentimiento` (fallida) | 1 LLM · 0,8 s | `d07c823d258543bfbf04d0dcd164398e` | **APROBADO** (fallo inyectado) |
+| CP-05b | `completado`; mismas probabilidades que CP-01; respuesta y acciones nuevas | `atencion_cliente` · `predecir_sentimiento` | 2 LLM, 1 herramienta · 2,5 s | `5112d5094a844317b4ef72a652c1cada` | **APROBADO** |
+
+Además se verificó la interfaz web con Gemini real (CP-01 y CP-02 desde los botones de ejemplo): resultados del
+clasificador, métricas reales, trazabilidad «real · gemini gemini-3.1-flash-lite» y sin errores de consola; la
+consulta de métricas tardó 55,8 s por la latencia del plan gratuito.
 
 ## 2. Pruebas automatizadas
 

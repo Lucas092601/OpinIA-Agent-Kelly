@@ -157,7 +157,7 @@ node tests/test_frontend.cjs
 node tests/test_frontend_agente.cjs
 ```
 
-Las pruebas Python no llaman a OpenAI: usan un LLM **simulado** con decisiones fijas y el pipeline y las métricas
+Las pruebas Python no llaman a ningún proveedor de LLM: usan un LLM **simulado** con decisiones fijas y el pipeline y las métricas
 reales. En un clon limpio se omiten 2 pruebas del primer parcial porque requieren el artefacto de reproducción
 `artifacts_finales_kelly_entrega/pipeline.joblib`, que no se versiona; con ese archivo (hash registrado en
 `resultados_finales_kelly_entrega/manifest.json`) también pasan.
@@ -199,7 +199,7 @@ Guion completo, preguntas probables y plan alternativo sin internet en [`docs/gu
 
 ## Limitaciones
 
-- Las evidencias con un LLM real dependen de configurar una clave; ver `docs/matriz_pruebas.md`.
+- Los cinco casos se aprobaron con Gemini `gemini-3.1-flash-lite` (7/7, ver `docs/matriz_pruebas.md`); para repetirlos hace falta una clave propia en `.env`.
 - El plan gratuito de Gemini tiene límites de solicitudes por minuto y por día que fija Google.
 - El clasificador del primer parcial tiene F1 macro 0,604; algunas reseñas claras obtienen confianza baja
   (la de CP-01: negativo 39,1 %). El agente lo muestra en lugar de ocultarlo.
@@ -216,6 +216,7 @@ Guion completo, preguntas probables y plan alternativo sin internet en [`docs/gu
 | `503 · OpinIA Agent no está configurado` | El mensaje indica qué variable falta según `LLM_PROVEEDOR` (p. ej. `GEMINI_API_KEY`); completarla y reiniciar Uvicorn. |
 | Traza con `llm_autenticacion` usando Gemini | La clave de AI Studio no es válida: crear otra en https://aistudio.google.com/apikey. |
 | Traza con `llm_limite_solicitudes` usando Gemini | Se alcanzó el límite del plan gratuito: esperar un minuto (o al día siguiente si es el límite diario). |
+| Traza con `llm_tiempo_agotado` o `llm_error_proveedor` (503) usando Gemini | El plan gratuito está saturado: reintentar; usar `LLM_TIMEOUT_SECONDS=90` y `LLM_MAX_RETRIES=2`, o probar otro modelo de la lista de `--verificar`. |
 | Traza con `llm_solicitud_rechazada` usando Gemini u Ollama | El modelo rechazó el esquema: poner `LLM_FORMATO_SALIDA=json_object` en `.env` y reiniciar. |
 | Traza con `llm_conexion` usando Ollama | Ollama no está en ejecución: abrir la aplicación Ollama o ejecutar `ollama serve`. |
 | Traza con `llm_autenticacion` | Clave inválida o revocada: generar otra y actualizar `.env`. |

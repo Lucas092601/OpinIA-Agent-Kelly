@@ -171,11 +171,11 @@ Detalle completo en [`docs/matriz_pruebas.md`](matriz_pruebas.md).
 
 | Caso | Ruta / herramienta | LLM simulado + pipeline real | LLM real |
 |---|---|---|---|
-| CP-01 Reseña + respuesta al cliente | `atencion_cliente` / `predecir_sentimiento` | APROBADO (negativo 39,1 %) | PENDIENTE: cuenta sin crédito |
-| CP-02 F1-score | `consultar_metricas` / `consultar_metricas` | APROBADO (F1 0,604) | PENDIENTE |
-| CP-03 Solicitud incompleta + continuación | `pedir_informacion` → `analizar_resena` | APROBADO | PENDIENTE |
-| CP-04 Fuera de alcance | `fuera_de_alcance` / ninguna | APROBADO | PENDIENTE |
-| CP-05 Fallo de predicción + recuperación | `atencion_cliente` / fallida → exitosa | APROBADO (fallo inyectado) | PENDIENTE |
+| CP-01 Reseña + respuesta al cliente | `atencion_cliente` / `predecir_sentimiento` | APROBADO (negativo 39,1 %) | APROBADO con Gemini (negativo 39,1 %) |
+| CP-02 F1-score | `consultar_metricas` / `consultar_metricas` | APROBADO (F1 0,604) | APROBADO con Gemini (F1 60,4 %) |
+| CP-03 Solicitud incompleta + continuación | `pedir_informacion` → `analizar_resena` | APROBADO | APROBADO con Gemini (negativo 41,4 %) |
+| CP-04 Fuera de alcance | `fuera_de_alcance` / ninguna | APROBADO | APROBADO con Gemini |
+| CP-05 Fallo de predicción + recuperación | `atencion_cliente` / fallida → exitosa | APROBADO (fallo inyectado) | APROBADO con Gemini (fallo inyectado) |
 
 ## 8. Resultados de pruebas
 
@@ -187,16 +187,20 @@ Comando `.\.venv\Scripts\python.exe -m pytest tests -v` (Python 3.15.2, Windows 
 | Clon y entorno nuevos, solo archivos versionados | **136 aprobadas, 2 omitidas** (necesitan el artefacto no versionado) | [`instalacion-limpia.md`](evidencias/instalacion-limpia.md) |
 | JavaScript: `test_frontend.cjs` y `test_frontend_agente.cjs` | Ambas OK | [`pruebas-js.txt`](evidencias/pruebas-js.txt) |
 | Cinco casos con LLM simulado y pipeline real | 7/7 aprobados | [`escenarios_simulados.jsonl`](evidencias/escenarios_simulados.jsonl) |
-| Cinco casos con OpenAI real | **0/7**: clave y modelo verificados, pero OpenAI respondió 429 «sin créditos»; el agente no ejecutó herramientas | [`escenarios_reales.jsonl`](evidencias/escenarios_reales.jsonl) |
+| Cinco casos con Gemini real (`gemini-3.1-flash-lite`, 08/12/2026 11:35 UTC) | **7/7 aprobados** (líneas 15 a 21) | [`escenarios_reales.jsonl`](evidencias/escenarios_reales.jsonl) |
+| Intentos reales anteriores, conservados | OpenAI: 0/7 por 429 «sin créditos» (líneas 1 a 7); Gemini `gemini-2.5-flash`: 0/7 por 404, el modelo no está disponible para generar (líneas 8 a 14). En ambos el agente no ejecutó herramientas | [`escenarios_reales.jsonl`](evidencias/escenarios_reales.jsonl) |
 
 De las 162 pruebas, 125 son del agente (60 de orquestación, 24 de API, 19 del adaptador OpenAI y 22 de Gemini y Ollama) y 37 son del
 primer parcial, que siguen sin modificaciones. La interfaz se verificó en el navegador integrado con el LLM
-simulado (escritorio y 375 px, sin errores de consola).
+simulado (escritorio y 375 px, sin errores de consola) y después con Gemini real: CP-01 y CP-02 desde los
+botones de ejemplo, con la traza «real · gemini gemini-3.1-flash-lite» y sin errores de consola.
 
 ## 9. Limitaciones conocidas
 
-- **No hay todavía una ejecución real aprobada**: con OpenAI, la clave y el modelo están verificados, pero la cuenta
-  no tiene créditos (429 `insufficient_quota`). Con la clave gratuita de Gemini, el script genera la evidencia en un paso.
+- La ejecución real aprobada usa Gemini. Con OpenAI, la clave y el modelo están verificados, pero la cuenta no tiene
+  créditos (429 `insufficient_quota`); el agente lo informa como `llm_sin_credito`.
+- El plan gratuito de Gemini tiene una latencia variable: en las pruebas, desde menos de 1 s hasta unos 56 s por solicitud, con algún 503
+  pasajero que los reintentos resuelven. Por eso el tiempo de espera es de 90 s y hay 2 reintentos.
 - El plan gratuito de Gemini tiene límites de uso y Google puede usar el contenido enviado para mejorar sus
   productos: por eso los casos usan reseñas de ejemplo.
 - El clasificador tiene F1 macro 0,604 y recall de la clase neutra 0,367; la reseña de CP-01 obtiene solo 39,1 %.
@@ -211,8 +215,8 @@ simulado (escritorio y 375 px, sin errores de consola).
 OpinIA Agent reutiliza el pipeline del primer parcial como herramienta y lo pone en el centro del flujo:
 el modelo de lenguaje decide la ruta y redacta, pero el sentimiento y las cifras provienen siempre del
 clasificador y de sus métricas. Los controles del backend (listas cerradas, procedencia del texto, validación
-de salidas, límites y registro) no dependen de que el LLM obedezca el prompt. Falta ejecutar los cinco casos
-con el proveedor real para completar la evidencia.
+de salidas, límites y registro) no dependen de que el LLM obedezca el prompt. Los cinco casos se aprobaron con
+el LLM simulado y con Gemini real (7/7), y la evidencia de ambas ejecuciones está en `docs/evidencias/`.
 
 ## 11. Declaración de uso de asistentes de IA
 
