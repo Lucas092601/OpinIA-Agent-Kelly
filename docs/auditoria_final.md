@@ -71,17 +71,23 @@ se conservan y sus pruebas originales siguen pasando sin modificaciones.
 
 | Verificación | Resultado | Evidencia |
 |---|---|---|
-| `pytest tests -v -rs` en la carpeta de trabajo | **138 aprobadas, 0 fallidas, 0 omitidas** (incluye las 2 pruebas que requieren el artefacto local de Kelly) | `docs/evidencias/pytest-final.txt` |
-| `pytest tests -q -rs` en un clon y entorno nuevos | **136 aprobadas, 2 omitidas** (mismas 2 pruebas; el artefacto no se versiona) | `docs/evidencias/instalacion-limpia.md` |
+| `pytest tests -v -rs` en la carpeta de trabajo | **140 aprobadas, 0 fallidas, 0 omitidas** (incluye las 2 pruebas que requieren el artefacto local de Kelly) | `docs/evidencias/pytest-final.txt` |
+| `pytest tests -q -rs` en un clon y entorno nuevos (commit `ea7f74f`) | **136 aprobadas, 2 omitidas** (mismas 2 pruebas; el artefacto no se versiona) | `docs/evidencias/instalacion-limpia.md` |
 | Pruebas JavaScript del primer parcial y del agente | Ambas OK | `docs/evidencias/pruebas-js.txt` |
 | Cinco casos con LLM simulado y pipeline real (`--modo simulado`) | 7/7 aprobados (CP-03 y CP-05 tienen dos pasos) | `docs/evidencias/escenarios_simulados.jsonl` |
-| Cinco casos con OpenAI real (`--modo real`) | **No ejecutados**: no hay `OPENAI_API_KEY`. `escenarios_reales.jsonl` no existe. | — |
+| Cinco casos con OpenAI real (`--modo real`) | **0/7.** Clave y modelo verificados (`--verificar`); cada caso recibió 429 `credit_balance_exhausted` / `insufficient_quota` (cuenta sin créditos) en la primera llamada. El agente respondió `error`, sin herramientas. | `docs/evidencias/escenarios_reales.jsonl` |
 | Consistencia de las cuatro vías de predicción | Mismo sentimiento y probabilidades en `/predecir`, el servicio, la herramienta y el agente | `test_consistencia_de_las_cuatro_vias` |
 | Interfaz | Verificada en el navegador integrado (escritorio y 375 px) con el LLM simulado, sin errores de consola | Sesión de QA del 08/12/2026 |
 | Instalación desde cero con las instrucciones del README | Correcta en un entorno nuevo (Python 3.15.2, 8 min 27 s de instalación) | `docs/evidencias/instalacion-limpia.md` |
 | Diagramas Mermaid (README e informe) | 4 de 4 se analizan y renderizan con Mermaid 11 | Verificación en el navegador integrado |
 
-De las 138 pruebas, 101 son nuevas del agente; las 37 del primer parcial no se modificaron.
+De las 140 pruebas, 103 son nuevas del agente (2 agregadas tras el intento real, ver abajo); las 37 del primer parcial no se modificaron.
+
+**Corrección derivada del intento real.** OpenAI devolvió `code=credit_balance_exhausted` con
+`type=insufficient_quota`, y el adaptador solo reconocía `code=insufficient_quota`: mostraba «límite de
+solicitudes, inténtalo en unos segundos». Ahora `traducir_error_openai` revisa también `type` y los códigos de
+saldo (`CODIGOS_SIN_CREDITO`) y responde `llm_sin_credito`. Lo cubren 2 casos nuevos en `tests/test_llm_openai.py`
+y se comprobó con una llamada real mínima rechazada (sin tokens generados).
 
 ## 5. Auditoría Git y de secretos (Fase 15)
 
@@ -107,11 +113,11 @@ componente), **PENDIENTE** (no implementado o no cumple), **NO VERIFICABLE** (si
 | R1 | Caso de uso con entrada y resultado verificable | COMPLETO | `src/agente/orquestador.py` `AgenteOpinIA.ejecutar` | CP-01 (negativo 39,1 % del pipeline), traza e `id_ejecucion` | 7/7 escenarios simulados; 60 pruebas del agente | — |
 | R2 | Acceso al agente desde la aplicación web | COMPLETO | `frontend/index.html` `enviarAgente`; `api/agente.py` `POST /agente` | Panel probado en el navegador; prueba JS del agente | JS OK; 24 pruebas de API | Repetir en la demostración con LLM real |
 | R3 | Servicio de predicción original como herramienta y resultado real en el flujo | COMPLETO | `src/agente/herramientas.py` `predecir_sentimiento`; `src/models/servicio_modelo.py` | Cuatro vías con resultado idéntico; el especialista no puede contradecirlo | `test_consistencia_de_las_cuatro_vias`, CP-01, CP-05 | — |
-| R4 | El LLM decide en ejecución: pedir información, ejecutar una operación o responder | **PARCIAL** | `src/agente/router.py`, `src/agente/llm.py` `ProveedorOpenAI.generar` | Lógica de decisión y adaptador OpenAI probados con LLM simulado y SDK simulado | 17 pruebas del adaptador; CP-01 a CP-05 simulados | **Ejecutar con OpenAI real** (falta la clave) |
+| R4 | El LLM decide en ejecución: pedir información, ejecutar una operación o responder | **PARCIAL** | `src/agente/router.py`, `src/agente/llm.py` `ProveedorOpenAI.generar` | Lógica de decisión y adaptador probados con LLM y SDK simulados; con OpenAI real, autenticación y modelo verificados y 7 solicitudes rechazadas por falta de créditos | 19 pruebas del adaptador; simulado 7/7; real 0/7 (sin crédito) | **Agregar créditos y repetir `--modo real`** |
 | R5 | Validación de entradas y herramientas acotadas | COMPLETO | `src/agente/esquemas.py`; `orquestador.Presupuesto`; `router.validar_decision` | 13 casos 422, 16 decisiones inválidas, presupuesto 2 + 1, 429 | Pruebas aprobadas | — |
 | R6 | Registro de ruta, herramientas, resultados y errores | COMPLETO | `src/agente/registro.py`; `orquestador._registrar` | JSONL sanitizado por ejecución; traza en la respuesta | `test_registro_jsonl_completo_y_sanitizado`, fallo de escritura | — |
 | R7 | Al menos dos patrones agénticos | **PARCIAL** | Tool use: `herramientas.py`; Router y especialistas: `router.py`, `especialistas.py` | Ambos patrones implementados y ejercitados en los cinco casos | Simulado 7/7 | Demostrarlos con el LLM real |
-| R8 | Cinco casos reproducibles con evidencia | **PARCIAL** | `scripts/escenarios_agente.py`; `docs/matriz_pruebas.md` | `escenarios_simulados.jsonl` (7/7) | Simulado APROBADO; real sin ejecutar | `--modo real` para generar `escenarios_reales.jsonl` |
+| R8 | Cinco casos reproducibles con evidencia | **PARCIAL** | `scripts/escenarios_agente.py`; `docs/matriz_pruebas.md` | `escenarios_simulados.jsonl` (7/7) | Simulado APROBADO; real 0/7 por falta de créditos | Agregar créditos y repetir `--modo real` |
 | R9 | Repositorio individual con versión base, historial de autoría e instrucciones | **PARCIAL** | `README.md`, `requirements.txt`, `.env.example` | Historial y etiqueta conservados; instalación limpia verificada | 136/2 en clon limpio | Crear el repositorio individual, completar `URL_DEL_REPOSITORIO_INDIVIDUAL` en el README y publicar |
 | R10 | Informe breve: diagrama, patrones, matriz y declaración de IA | **PARCIAL** | `docs/informe_final.md` | 20 puntos pedidos cubiertos; 3 diagramas Mermaid verificados | — | Actualizar la columna «LLM real» tras ejecutar los casos |
 | R11 | Defensa de dos minutos | **PARCIAL** | `docs/guion_defensa.md` | Guion de 60–75 s, preguntas y plan alternativo | — | Ensayo de la estudiante y demostración con clave configurada |
@@ -120,5 +126,5 @@ componente), **PENDIENTE** (no implementado o no cumple), **NO VERIFICABLE** (si
 | S3 | Pruebas del primer parcial que dependen del artefacto local | COMPLETO | `tests/test_experimentos_finales_kelly.py` | Artefacto con SHA-256 igual al manifiesto | 7/7 con el artefacto; omitidas en clon limpio por diseño | — |
 
 **Conclusión:** el agente está implementado, probado y documentado. La entrega **no está lista** hasta cerrar los
-dos pendientes que requieren a la estudiante: (1) configurar `OPENAI_API_KEY` en `.env` y autorizar la ejecución
-real de los cinco casos (R4, R7, R8, R10) y (2) crear el repositorio individual y autorizar la publicación (R9).
+dos pendientes que requieren a la estudiante: (1) agregar créditos a la cuenta de OpenAI (la clave ya está
+configurada y verificada) y repetir la ejecución real de los cinco casos (R4, R7, R8, R10) y (2) crear el repositorio individual y autorizar la publicación (R9).

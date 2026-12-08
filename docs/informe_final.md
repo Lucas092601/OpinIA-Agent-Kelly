@@ -166,7 +166,7 @@ Detalle completo en [`docs/matriz_pruebas.md`](matriz_pruebas.md).
 
 | Caso | Ruta / herramienta | LLM simulado + pipeline real | LLM real |
 |---|---|---|---|
-| CP-01 Reseña + respuesta al cliente | `atencion_cliente` / `predecir_sentimiento` | APROBADO (negativo 39,1 %) | PENDIENTE: falta la clave |
+| CP-01 Reseña + respuesta al cliente | `atencion_cliente` / `predecir_sentimiento` | APROBADO (negativo 39,1 %) | PENDIENTE: cuenta sin crédito |
 | CP-02 F1-score | `consultar_metricas` / `consultar_metricas` | APROBADO (F1 0,604) | PENDIENTE |
 | CP-03 Solicitud incompleta + continuación | `pedir_informacion` → `analizar_resena` | APROBADO | PENDIENTE |
 | CP-04 Fuera de alcance | `fuera_de_alcance` / ninguna | APROBADO | PENDIENTE |
@@ -178,19 +178,20 @@ Comando `.\.venv\Scripts\python.exe -m pytest tests -v` (Python 3.15.2, Windows 
 
 | Entorno | Resultado | Evidencia |
 |---|---|---|
-| Carpeta de trabajo (con el artefacto local de reproducción de Kelly) | **138 aprobadas**, 0 fallidas | [`pytest-final.txt`](evidencias/pytest-final.txt) |
+| Carpeta de trabajo (con el artefacto local de reproducción de Kelly) | **140 aprobadas**, 0 fallidas | [`pytest-final.txt`](evidencias/pytest-final.txt) |
 | Clon y entorno nuevos, solo archivos versionados | **136 aprobadas, 2 omitidas** (necesitan el artefacto no versionado) | [`instalacion-limpia.md`](evidencias/instalacion-limpia.md) |
 | JavaScript: `test_frontend.cjs` y `test_frontend_agente.cjs` | Ambas OK | [`pruebas-js.txt`](evidencias/pruebas-js.txt) |
 | Cinco casos con LLM simulado y pipeline real | 7/7 aprobados | [`escenarios_simulados.jsonl`](evidencias/escenarios_simulados.jsonl) |
-| Cinco casos con OpenAI real | **No ejecutados**: falta la clave | — |
+| Cinco casos con OpenAI real | **0/7**: clave y modelo verificados, pero OpenAI respondió 429 «sin créditos»; el agente no ejecutó herramientas | [`escenarios_reales.jsonl`](evidencias/escenarios_reales.jsonl) |
 
-De las 138 pruebas, 101 son del agente (60 de orquestación, 24 de API y 17 del adaptador OpenAI) y 37 son del
+De las 140 pruebas, 103 son del agente (60 de orquestación, 24 de API y 19 del adaptador OpenAI) y 37 son del
 primer parcial, que siguen sin modificaciones. La interfaz se verificó en el navegador integrado con el LLM
 simulado (escritorio y 375 px, sin errores de consola).
 
 ## 9. Limitaciones conocidas
 
-- **No hay todavía evidencia con OpenAI real**: no había clave configurada. El script la genera en un paso.
+- **No hay todavía una ejecución real aprobada**: la clave y el modelo están verificados, pero la cuenta de OpenAI
+  no tiene créditos (429 `insufficient_quota`). Con saldo, el script genera la evidencia en un paso.
 - El clasificador tiene F1 macro 0,604 y recall de la clase neutra 0,367; la reseña de CP-01 obtiene solo 39,1 %.
   El agente lo advierte («confianza baja»), pero no corrige al modelo.
 - La validación de cifras revisa porcentajes y fracciones; no puede verificar afirmaciones cualitativas del texto.

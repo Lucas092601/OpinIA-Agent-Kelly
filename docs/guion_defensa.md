@@ -46,8 +46,9 @@ Resultados que se esperan (verificados con el pipeline real; el texto exacto del
 
 Decirlo con claridad: «No hay conexión con el proveedor; muestro evidencia previa y una ejecución simulada».
 
-1. Si ya se generaron, abrir `docs/evidencias/escenarios_reales.jsonl`: son ejecuciones **reales** previas
-   (buscar `"modalidad_llm": "real"` y los `id_respuesta_proveedor` que empiezan por `resp_`).
+1. Abrir `docs/evidencias/escenarios_reales.jsonl` y mostrar solo las ejecuciones **reales aprobadas**
+   (`"aprobado": true` e `id_respuesta_proveedor` que empiezan por `resp_`). Las 7 primeras líneas son el intento
+   del 08/12/2026 rechazado por falta de créditos: sirven para mostrar el manejo de errores, no como demostración.
 2. Ejecutar la demostración **simulada** (no necesita internet; el pipeline es real):
    `.\.venv\Scripts\python.exe scripts\escenarios_agente.py --modo simulado`
    y decir: «Aquí el LLM está simulado con decisiones fijas; la predicción y las validaciones son reales».

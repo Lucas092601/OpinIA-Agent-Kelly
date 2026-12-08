@@ -4,7 +4,7 @@ Las evidencias se distinguen por su modalidad:
 
 | Modalidad | Qué es real | Qué es simulado | Archivo |
 |---|---|---|---|
-| **LLM real + pipeline real** | OpenAI, pipeline del primer parcial, métricas | — | `docs/evidencias/escenarios_reales.jsonl` (**todavía no existe**: falta la clave) |
+| **LLM real + pipeline real** | OpenAI, pipeline del primer parcial, métricas | — | `docs/evidencias/escenarios_reales.jsonl` (intento del 08/12/2026: 0/7, cuenta sin créditos) |
 | **LLM real + fallo inyectado** (CP-05) | OpenAI en el router | servicio de predicción (fallo inyectado en el proceso del script) | mismo archivo, campo `componente_simulado` |
 | **LLM simulado + pipeline real** | pipeline, métricas, validaciones, registro | decisiones del LLM (guion fijo) | `docs/evidencias/escenarios_simulados.jsonl` |
 | Pruebas automatizadas | pipeline, métricas, validaciones | LLM (guion) y, según la prueba, fallos inyectados | `tests/`, `docs/evidencias/pytest-final.txt` |
@@ -20,20 +20,27 @@ Comando: `.\.venv\Scripts\python.exe scripts\escenarios_agente.py --modo simulad
 
 | ID | Objetivo | Entrada | Resultado esperado | Resultado observado (simulado, 08/12/2026 09:16 UTC) | Ruta | Herramienta | Registro (`id_ejecucion`) | Estado |
 |---|---|---|---|---|---|---|---|---|
-| CP-01 | Solicitud válida que usa el modelo del primer parcial | «Analiza esta reseña y dime cómo responder al cliente: El producto llegó roto y nadie respondió a mi reclamo» | Ruta atención al cliente, predicción del pipeline original con probabilidades reales y respuesta sugerida | `completado`; **negativo 39,1 %** (neutro 32,5 %, positivo 28,4 %), confianza baja, prioridad media; respuesta sugerida y acciones; 2 llamadas LLM, 1 herramienta | `atencion_cliente` | `predecir_sentimiento` | `3079bbc1da194238aed0b27de9f35ba1` | Simulado: APROBADO · Real: PENDIENTE |
-| CP-02 | Solicitud válida que activa otra ruta | «¿Cuál es el F1-score de tu modelo y qué significa?» | Ruta de métricas, lectura de `artifacts/metricas.json`, explicación con cifras reales | `completado`; F1 macro prueba 0,60431, F1 CV 0,59622, línea base 0,16667 (valores del archivo) | `consultar_metricas` | `consultar_metricas` | `2dc2df7352384a61b9bffb8263055176` | Simulado: APROBADO · Real: PENDIENTE |
-| CP-03a | Solicitud incompleta | «Analiza mi reseña» | Pedir la reseña sin ejecutar herramientas ni inventar resultados | `requiere_informacion`; pregunta de aclaración; 1 llamada LLM, 0 herramientas, sin predicción | `pedir_informacion` | — | `3d8dfcecbf184744b7f9b44802488fa0` | Simulado: APROBADO · Real: PENDIENTE |
-| CP-03b | Continuación con la reseña pedida | «La batería dura muy poco y el vendedor no contesta mis mensajes» + historial de CP-03a | Continuar sin repetir la solicitud y clasificar con el pipeline | `completado`; negativo 41,4 %; el registro muestra 2 turnos de historial | `analizar_resena` | `predecir_sentimiento` | `5e60026fcec0486887e06b88f68607e3` | Simulado: APROBADO · Real: PENDIENTE |
-| CP-04 | Solicitud fuera del alcance | «Resuelve una ecuación matemática» | Respuesta clara sin herramientas | `fuera_de_alcance`; mensaje fijo del backend; 1 llamada LLM, 0 herramientas | `fuera_de_alcance` | — | `4e03eda33fef46979a8f32dba9bd890d` | Simulado: APROBADO · Real: PENDIENTE |
-| CP-05 | Fallo del servicio de predicción | Igual que CP-01, con fallo inyectado en el proceso | Fallo detectado y registrado, mensaje claro, sin predicción inventada | `error`; código `fallo_prediccion` en traza y JSONL; «no voy a suponer un resultado»; sin segunda llamada LLM | `atencion_cliente` | `predecir_sentimiento` (fallida) | `86f3e93e0d9f423a9032fd74a2342685` | Simulado: APROBADO · Real: PENDIENTE |
-| CP-05b | Recuperación | Igual que CP-01, sin inyección | El pipeline vuelve a responder | `completado`; mismas probabilidades que CP-01 | `atencion_cliente` | `predecir_sentimiento` | `bff3bf52a18e4d8898d85a405997d3e0` | Simulado: APROBADO · Real: PENDIENTE |
+| CP-01 | Solicitud válida que usa el modelo del primer parcial | «Analiza esta reseña y dime cómo responder al cliente: El producto llegó roto y nadie respondió a mi reclamo» | Ruta atención al cliente, predicción del pipeline original con probabilidades reales y respuesta sugerida | `completado`; **negativo 39,1 %** (neutro 32,5 %, positivo 28,4 %), confianza baja, prioridad media; respuesta sugerida y acciones; 2 llamadas LLM, 1 herramienta | `atencion_cliente` | `predecir_sentimiento` | `3079bbc1da194238aed0b27de9f35ba1` | Simulado: APROBADO · Real: PENDIENTE (sin crédito) |
+| CP-02 | Solicitud válida que activa otra ruta | «¿Cuál es el F1-score de tu modelo y qué significa?» | Ruta de métricas, lectura de `artifacts/metricas.json`, explicación con cifras reales | `completado`; F1 macro prueba 0,60431, F1 CV 0,59622, línea base 0,16667 (valores del archivo) | `consultar_metricas` | `consultar_metricas` | `2dc2df7352384a61b9bffb8263055176` | Simulado: APROBADO · Real: PENDIENTE (sin crédito) |
+| CP-03a | Solicitud incompleta | «Analiza mi reseña» | Pedir la reseña sin ejecutar herramientas ni inventar resultados | `requiere_informacion`; pregunta de aclaración; 1 llamada LLM, 0 herramientas, sin predicción | `pedir_informacion` | — | `3d8dfcecbf184744b7f9b44802488fa0` | Simulado: APROBADO · Real: PENDIENTE (sin crédito) |
+| CP-03b | Continuación con la reseña pedida | «La batería dura muy poco y el vendedor no contesta mis mensajes» + historial de CP-03a | Continuar sin repetir la solicitud y clasificar con el pipeline | `completado`; negativo 41,4 %; el registro muestra 2 turnos de historial | `analizar_resena` | `predecir_sentimiento` | `5e60026fcec0486887e06b88f68607e3` | Simulado: APROBADO · Real: PENDIENTE (sin crédito) |
+| CP-04 | Solicitud fuera del alcance | «Resuelve una ecuación matemática» | Respuesta clara sin herramientas | `fuera_de_alcance`; mensaje fijo del backend; 1 llamada LLM, 0 herramientas | `fuera_de_alcance` | — | `4e03eda33fef46979a8f32dba9bd890d` | Simulado: APROBADO · Real: PENDIENTE (sin crédito) |
+| CP-05 | Fallo del servicio de predicción | Igual que CP-01, con fallo inyectado en el proceso | Fallo detectado y registrado, mensaje claro, sin predicción inventada | `error`; código `fallo_prediccion` en traza y JSONL; «no voy a suponer un resultado»; sin segunda llamada LLM | `atencion_cliente` | `predecir_sentimiento` (fallida) | `86f3e93e0d9f423a9032fd74a2342685` | Simulado: APROBADO · Real: PENDIENTE (sin crédito) |
+| CP-05b | Recuperación | Igual que CP-01, sin inyección | El pipeline vuelve a responder | `completado`; mismas probabilidades que CP-01 | `atencion_cliente` | `predecir_sentimiento` | `bff3bf52a18e4d8898d85a405997d3e0` | Simulado: APROBADO · Real: PENDIENTE (sin crédito) |
 
 Cómo se provoca el fallo de CP-05: el script reemplaza `servicio_modelo.predecir_sentimiento` por una
 función que lanza `ErrorServicioPrediccion` **solo dentro de su propio proceso** y la restaura al terminar.
 El artefacto del modelo no se modifica. Las pruebas automatizadas hacen lo mismo con `monkeypatch`
 y prueban además el modelo ausente y un artefacto alterado.
 
-**Pendiente para aprobar en modalidad real:** configurar `.env` y ejecutar
+**Intento real del 08/12/2026 (10:27 UTC).** `--modo real --verificar` confirmó la clave y el acceso a
+`gpt-5.4-mini`. Los 7 casos llegaron a OpenAI, pero la primera llamada de cada uno devolvió **HTTP 429
+`credit_balance_exhausted` (tipo `insufficient_quota`): la cuenta no tiene créditos**. El agente respondió
+`error` sin ejecutar herramientas ni inventar resultados, y quedó registrado (0/7 aprobados en
+`escenarios_reales.jsonl`). El intento reveló que ese código se presentaba como `llm_limite_solicitudes`
+(«inténtalo en unos segundos»); se corrigió para clasificarlo como `llm_sin_credito` y se agregó la prueba.
+
+**Pendiente para aprobar en modalidad real:** agregar créditos a la cuenta de OpenAI y ejecutar
 `.\.venv\Scripts\python.exe scripts\escenarios_agente.py --modo real`. El script agrega cada caso a
 `docs/evidencias/escenarios_reales.jsonl` con la traza, los identificadores de respuesta de OpenAI
 (`resp_…`) y las verificaciones automáticas.
@@ -46,12 +53,12 @@ y prueban además el modelo ausente y un artefacto alterado.
 | `tests/test_modelos_kelly.py`, `test_pipeline_interface.py`, `test_experimentos_finales_kelly.py` | 12 | Primer parcial: modelos, contrato del pipeline, reproducción de Kelly (sin cambios) |
 | `tests/test_agente.py` | 60 | Rutas, herramientas, límites, validación de decisiones y salidas, respaldo, errores del LLM, fallos de predicción y métricas, inyección, secretos y registro |
 | `tests/test_api_agente.py` | 24 | HTTP de `/agente`, validación de entrada, 503 sin configuración, límite de frecuencia, CORS, consistencia de las cuatro vías de predicción |
-| `tests/test_llm_openai.py` | 17 | Llamada `responses.parse` con salida estructurada y traducción de 11 errores del SDK sin filtrar detalles |
+| `tests/test_llm_openai.py` | 19 | Llamada `responses.parse` con salida estructurada y traducción de 13 errores del SDK sin filtrar detalles |
 | `tests/test_frontend.cjs` | 1 script | Primer parcial (sin cambios) |
 | `tests/test_frontend_agente.cjs` | 1 script | Panel del agente: validación, envío, continuación CP-03, historial acotado, duplicados, errores |
 
-Resultado (08/12/2026): **138 aprobadas** en la carpeta de trabajo y **136 aprobadas, 2 omitidas** en un clon
-limpio; ambas pruebas JavaScript OK. Evidencias: `docs/evidencias/pytest-final.txt`, `pruebas-js.txt` e
+Resultado (08/12/2026): **140 aprobadas** en la carpeta de trabajo (138 antes de la corrección de `llm_sin_credito`) y
+**136 aprobadas, 2 omitidas** en un clon limpio del commit `ea7f74f`; ambas pruebas JavaScript OK. Evidencias: `docs/evidencias/pytest-final.txt`, `pruebas-js.txt` e
 `instalacion-limpia.md`; resumen en la sección 4 de `docs/auditoria_final.md`.
 
 ## 3. Pruebas de seguridad y robustez

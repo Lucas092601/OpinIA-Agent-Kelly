@@ -202,7 +202,7 @@ Guion completo, preguntas probables y plan alternativo sin internet en [`docs/gu
 | No se puede activar `.venv` por la política de ejecución | No hace falta activarlo: usar siempre `.\.venv\Scripts\python.exe`. |
 | `503 · OpinIA Agent no está configurado` | Falta `.env` o `OPENAI_API_KEY` / `OPENAI_MODEL`; reiniciar Uvicorn tras editarlo. |
 | Traza con `llm_autenticacion` | Clave inválida o revocada: generar otra y actualizar `.env`. |
-| Traza con `llm_sin_credito` | La cuenta de OpenAI no tiene saldo. |
+| Traza con `llm_sin_credito` | La cuenta de OpenAI no tiene créditos (429 `insufficient_quota`): agregarlos en https://platform.openai.com/settings/organization/billing y repetir. |
 | Traza con `llm_modelo_no_disponible` | La cuenta no tiene acceso a `OPENAI_MODEL`; elegir otro modelo con Structured Outputs. |
 | `429 · Demasiadas solicitudes` | Esperar un minuto o subir `OPINIA_LIMITE_POR_MINUTO` en `.env`. |
 | «El artefacto del modelo no coincide con el registrado» | `artifacts/pipeline.joblib` fue modificado: `git restore artifacts/pipeline.joblib`. |
