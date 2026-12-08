@@ -2,26 +2,27 @@ from fastapi.responses import FileResponse
 import json
 import csv
 import math
-from functools import lru_cache
 from pathlib import Path
 
-import joblib
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
+from api.agente import router as router_agente
+from src.models import servicio_metricas, servicio_modelo
 from src.nlp.preprocesamiento import procesar_texto
 
 
 BASE_DIR = Path(__file__).resolve().parents[1]
-MODELO_PATH = BASE_DIR / "artifacts" / "pipeline.joblib"
-METRICAS_PATH = BASE_DIR / "artifacts" / "metricas.json"
+MODELO_PATH = servicio_modelo.RUTA_MODELO
+METRICAS_PATH = servicio_metricas.RUTA_METRICAS
 EXPERIMENTOS_PATH = BASE_DIR / "resultados" / "comparacion_modelos.csv"
 
 app = FastAPI(
     title="Sistema de Análisis de Sentimientos",
-    description="API de clasificación de reseñas mediante NLP",
-    version="1.0.0",
+    description="API de clasificación de reseñas mediante NLP y OpinIA Agent",
+    version="2.0.0",
 )
+app.include_router(router_agente)
 
 
 class EntradaTexto(BaseModel):
@@ -47,11 +48,9 @@ def preprocesar(entrada: EntradaTexto):
         ) from error
 
 
-@lru_cache(maxsize=1)
-def cargar_modelo():
-    if not MODELO_PATH.is_file():
-        raise FileNotFoundError("Modelo no disponible")
-    return joblib.load(MODELO_PATH)
+# Un único cargador para la API y el agente: el del servicio compartido,
+# que verifica la integridad del artefacto antes de deserializarlo.
+cargar_modelo = servicio_modelo.cargar_pipeline
 
 
 @app.post("/predecir")
@@ -63,29 +62,16 @@ def predecir(entrada: EntradaTexto):
         )
 
     try:
-        modelo = cargar_modelo()
+        return servicio_modelo.predecir_sentimiento(entrada.texto)
     except FileNotFoundError:
         raise HTTPException(
             status_code=503,
             detail="El modelo todavía no está entrenado"
         )
-
-    try:
-        prediccion = modelo.predict([entrada.texto])[0]
-        probabilidades = {
-            str(clase): float(probabilidad)
-            for clase, probabilidad in zip(
-                modelo.classes_,
-                modelo.predict_proba([entrada.texto])[0]
-            )
-        }
+    except servicio_modelo.ErrorServicioPrediccion as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
     except (ValueError, TypeError) as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
-
-    return {
-        "sentimiento": str(prediccion),
-        "probabilidades": probabilidades
-    }
 
 
 

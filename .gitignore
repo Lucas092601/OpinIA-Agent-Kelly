@@ -10,6 +10,7 @@ __pycache__/
 # Variables de entorno privadas
 .env
 .env.*
+!.env.example
 
 # Cachés de pruebas
 .pytest_cache/
@@ -30,3 +31,6 @@ resultados_finales_kelly/analisis_errores.csv
 artifacts_finales_kelly*/
 resultados_finales_kelly*/*local.csv
 resultados_finales_kelly*/analisis_errores.csv
+
+# Registros de ejecución del agente (pueden contener reseñas de clientes)
+logs/
