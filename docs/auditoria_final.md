@@ -29,7 +29,7 @@ se comprobó con comandos ejecutados en esta máquina; lo que no se pudo comprob
 ### Archivos de la lista de revisión que no existían en la base
 
 `api/agente.py`, `src/agente/*.py`, `tests/test_agente.py`, `docs/auditoria_final.md`, `docs/informe_final.md`,
-`docs/matriz_pruebas.md`, `docs/guion_defensa.md`, `.env.example`. El agente de Kelly **no estaba implementado**:
+`docs/matriz_pruebas.md`, `docs/guion_defensa.md` (se creó y después se retiró a pedido de la estudiante), `.env.example`. El agente de Kelly **no estaba implementado**:
 se construyó en este trabajo sobre la base del primer parcial. Las cifras citadas en el pedido
 (43 aprobadas, 9 pruebas del agente) no corresponden a este repositorio y no se pudieron verificar;
 se reemplazan por los resultados reales de la sección 4.
@@ -48,7 +48,7 @@ se reemplazan por los resultados reales de la sección 4.
 | R8 | Cinco casos reproducibles con evidencia | PENDIENTE | — | — | `scripts/escenarios_agente.py`, `docs/matriz_pruebas.md` | Alta |
 | R9 | Repositorio individual con versión base, autoría e instrucciones | PARCIAL | `README.md` | Sin `origin` individual; `requirements-isaias.txt` incluye `es-core-news-sm==3.8.0`, que no está en PyPI | `requirements.txt` con la URL oficial del modelo; instrucciones verificadas | Alta |
 | R10 | Informe breve con diagrama, patrones, matriz y declaración de IA | PENDIENTE | `docs/` | — | `docs/informe_final.md` | Media |
-| R11 | Defensa de dos minutos | PENDIENTE | — | — | `docs/guion_defensa.md` | Media |
+| R11 | Defensa de dos minutos | PENDIENTE | — | — | Guion de defensa | Media |
 | S1 | `.env` excluido y plantilla versionable | PARCIAL | `.gitignore` | La regla `.env.*` también excluía `.env.example` | Excepción `!.env.example` | Media |
 | S2 | CORS | COMPLETO | `api/main.py` | Sin middleware CORS (mismo origen). Se mantiene. | Prueba que lo confirma | Baja |
 | S3 | Pruebas omitidas | NO VERIFICABLE | `tests/test_experimentos_finales_kelly.py` | Requieren `artifacts_finales_kelly_entrega/pipeline.joblib`, excluido de Git por diseño | Verificadas con el artefacto local de Kelly (hash igual al manifiesto) | Baja |
@@ -132,7 +132,7 @@ componente), **PENDIENTE** (no implementado o no cumple), **NO VERIFICABLE** (si
 | R8 | Cinco casos reproducibles con evidencia | COMPLETO | `scripts/escenarios_agente.py`; `docs/matriz_pruebas.md` | `escenarios_simulados.jsonl` (7/7) y `escenarios_reales.jsonl` (líneas 15 a 21 y 22 a 28, 7/7 en ambas) | Simulado APROBADO; real APROBADO con Gemini | — |
 | R9 | Repositorio individual con versión base, historial de autoría e instrucciones | COMPLETO | `README.md`, `requirements.txt`, `.env.example` | Publicado en https://github.com/Lucas092601/OpinIA-Agent-Kelly (rama `opinia-agent` y etiqueta `entrega-final`); historial conservado; instalación limpia verificada | 136/2 en clon limpio; 160/2 en clon desde GitHub | — |
 | R10 | Informe breve: diagrama, patrones, matriz y declaración de IA | COMPLETO | `docs/informe_final.md` | 20 puntos pedidos cubiertos; 3 diagramas Mermaid verificados; matriz con las columnas simulada y real | — | — |
-| R11 | Defensa de dos minutos | **PARCIAL** | `docs/guion_defensa.md` | Guion de 60–75 s, preguntas y plan alternativo; la demostración con Gemini real ya funciona en la interfaz | — | Ensayo de la estudiante (solo ella puede hacerlo) |
+| R11 | Defensa de dos minutos | **PARCIAL** | Guion propio de la estudiante, fuera del repositorio | Demostración con Gemini real verificada en la interfaz (CP-01 y CP-02); plan alternativo en la sección «Demostración» del README | — | Ensayo de la estudiante (solo ella puede hacerlo) |
 | S1 | `.env` excluido y plantilla versionable | COMPLETO | `.gitignore`, `.env.example` | `git check-ignore`; prueba de `.env.example` | Aprobada | — |
 | S2 | Seguridad: inyección, secretos, CORS, frecuencia, artefacto confiable | COMPLETO | `seguridad.py`, `servicio_modelo.verificar_integridad`, `api/agente.py` | Matriz de seguridad de `docs/matriz_pruebas.md` | Pruebas aprobadas; escaneo de secretos limpio | Ejecutar CP con inyección también con el LLM real (opcional) |
 | S3 | Pruebas del primer parcial que dependen del artefacto local | COMPLETO | `tests/test_experimentos_finales_kelly.py` | Artefacto con SHA-256 igual al manifiesto | 7/7 con el artefacto; omitidas en clon limpio por diseño | — |

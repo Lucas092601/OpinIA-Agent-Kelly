@@ -187,7 +187,9 @@ El modo real hace como máximo 2 llamadas al modelo por caso (7 ejecuciones) y a
 3. Pulsar el ejemplo del F1-score (CP-02): otra ruta y otra herramienta, con las métricas reales.
 4. Abrir **Trazabilidad** para mostrar el ID de ejecución, las llamadas al LLM, la herramienta y la duración.
 
-Guion completo, preguntas probables y plan alternativo sin internet en [`docs/guion_defensa.md`](docs/guion_defensa.md).
+Si falla internet o el proveedor del LLM: mostrar las ejecuciones reales aprobadas de
+`docs/evidencias/escenarios_reales.jsonl` (líneas 15 a 28) y ejecutar la demostración simulada con
+`.\.venv\Scripts\python.exe scripts\escenarios_agente.py --modo simulado` (después, `git restore docs/evidencias/escenarios_simulados.jsonl`).
 
 ## Evidencias y documentación
 
@@ -196,7 +198,6 @@ Guion completo, preguntas probables y plan alternativo sin internet en [`docs/gu
 | [`docs/informe_final.md`](docs/informe_final.md) | Informe técnico, diagramas, patrones, matriz y declaración de uso de IA |
 | [`docs/matriz_pruebas.md`](docs/matriz_pruebas.md) | Cinco casos, pruebas automatizadas y pruebas de seguridad |
 | [`docs/auditoria_final.md`](docs/auditoria_final.md) | Auditoría inicial y certificación final de cumplimiento |
-| [`docs/guion_defensa.md`](docs/guion_defensa.md) | Guion de 2 minutos, preguntas probables y plan alternativo |
 | `docs/evidencias/` | Resultados de pruebas, escenarios simulados y reales, instalación limpia |
 | `logs/agente/ejecuciones.jsonl` | Registro de producción (local, excluido de Git); `logs/agente/simulado/` para ejecuciones simuladas |
 
