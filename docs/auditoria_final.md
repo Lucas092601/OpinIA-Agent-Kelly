@@ -12,7 +12,7 @@ se comprobó con comandos ejecutados en esta máquina; lo que no se pudo comprob
 |---|---|---|
 | Directorio indicado `C:\proycto2topicos` | **No existe** en el equipo. | `ls /c/` |
 | Rama `opinia-agent` | No existía ni en local ni en los remotos consultados. | `git branch -a`, `git ls-remote` |
-| Repositorio `Examen2Topicos` | Pertenece al otro integrante (Isaías) y contiene su agente. Por instrucción de Kelly **no se leyó ni reutilizó su código**; la copia temporal usada para listar su historial se borró. | Decisión registrada en esta auditoría |
+| Repositorio `Examen2Topicos` | Pertenece al otro integrante (Isaías) y contiene su agente. Por instrucción de Kelly **no se reutilizó su código**; la copia temporal usada para listar su historial se borró. El 08/12/2026, a pedido de Kelly, se consultó solo la configuración de proveedor de ese agente (`README.md`, `.env.example`, `src/agente/llm.py`) para saber si usaba un LLM gratuito: usa la API de pago de OpenAI. No se copió código y la copia se borró. | Decisión registrada en esta auditoría |
 | Repositorio del primer parcial | `https://github.com/IsaiasGutierrezTeran/Proyecto_Topicos.git`, clonado en `C:\proyecto Topico final`. | `git clone` |
 | Etiqueta `entrega-final` | Existe y apunta a `dca26d2`. | `git rev-parse entrega-final^{commit}` |
 | Commit base y ascendencia | La rama `opinia-agent` se creó desde `entrega-final`; al iniciar, `HEAD = dca26d2`. | `git switch -c opinia-agent entrega-final` |
