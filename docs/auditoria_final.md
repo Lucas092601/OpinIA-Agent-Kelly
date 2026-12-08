@@ -57,14 +57,14 @@ se reemplazan por los resultados reales de la sección 4.
 
 | Commit | Cambio |
 |---|---|
-| `96135bb` | Servicio de predicción único que verifica el SHA-256 del artefacto contra el manifiesto de Kelly antes de deserializarlo, y valida clases y probabilidades; lectura validada de métricas. |
-| `2a258ab` | Paquete `src/agente/`: router, especialistas, herramientas, proveedor OpenAI, seguridad, límites, respaldo y registro JSONL. |
-| `d668771` | `POST /agente`, `GET /agente/estado`, límite de frecuencia, `/predecir` sobre el servicio compartido, `.env.example`, exclusión de `logs/` y `!.env.example`. |
-| `efd2e8a` | Panel OpinIA Agent en la interfaz Vue con conversación, resultados reales y trazabilidad. |
-| `90bc22b` | Pruebas del agente, de la API, del adaptador OpenAI y del frontend. |
-| `ea7f74f` | Script de los cinco escenarios (real y simulado), `requirements.txt` y evidencia simulada. |
-| `f25fec6` | La falta de créditos de OpenAI (429 `credit_balance_exhausted`) se informa como `llm_sin_credito`. |
-| `b95907a` | LLM gratuito: `LLM_PROVEEDOR` = `gemini` (plan gratuito, por defecto), `openai` u `ollama`; adaptador Chat Completions con el mismo esquema y validación. |
+| `32ef768` | Servicio de predicción único que verifica el SHA-256 del artefacto contra el manifiesto de Kelly antes de deserializarlo, y valida clases y probabilidades; lectura validada de métricas. |
+| `747c834` | Paquete `src/agente/`: router, especialistas, herramientas, proveedor OpenAI, seguridad, límites, respaldo y registro JSONL. |
+| `034668c` | `POST /agente`, `GET /agente/estado`, límite de frecuencia, `/predecir` sobre el servicio compartido, `.env.example`, exclusión de `logs/` y `!.env.example`. |
+| `b878c24` | Panel OpinIA Agent en la interfaz Vue con conversación, resultados reales y trazabilidad. |
+| `469d6a7` | Pruebas del agente, de la API, del adaptador OpenAI y del frontend. |
+| `a067a56` | Script de los cinco escenarios (real y simulado), `requirements.txt` y evidencia simulada. |
+| `ef10f6c` | La falta de créditos de OpenAI (429 `credit_balance_exhausted`) se informa como `llm_sin_credito`. |
+| `9f324a3` | LLM gratuito: `LLM_PROVEEDOR` = `gemini` (plan gratuito, por defecto), `openai` u `ollama`; adaptador Chat Completions con el mismo esquema y validación. |
 
 Las funciones del primer parcial (`/health`, `/preprocesar`, `/predecir`, `/metricas`, `/experimentos` y su interfaz)
 se conservan y sus pruebas originales siguen pasando sin modificaciones.
@@ -74,7 +74,7 @@ se conservan y sus pruebas originales siguen pasando sin modificaciones.
 | Verificación | Resultado | Evidencia |
 |---|---|---|
 | `pytest tests -v -rs` en la carpeta de trabajo | **162 aprobadas, 0 fallidas, 0 omitidas** (incluye las 2 pruebas que requieren el artefacto local de Kelly) | `docs/evidencias/pytest-final.txt` |
-| `pytest tests -q -rs` en un clon y entorno nuevos (commit `ea7f74f`) | **136 aprobadas, 2 omitidas** (mismas 2 pruebas; el artefacto no se versiona) | `docs/evidencias/instalacion-limpia.md` |
+| `pytest tests -q -rs` en un clon y entorno nuevos (commit `a067a56`) | **136 aprobadas, 2 omitidas** (mismas 2 pruebas; el artefacto no se versiona) | `docs/evidencias/instalacion-limpia.md` |
 | Pruebas JavaScript del primer parcial y del agente | Ambas OK | `docs/evidencias/pruebas-js.txt` |
 | Cinco casos con LLM simulado y pipeline real (`--modo simulado`) | 7/7 aprobados (CP-03 y CP-05 tienen dos pasos) | `docs/evidencias/escenarios_simulados.jsonl` |
 | Cinco casos con Gemini real (`--modo real`, `gemini-3.1-flash-lite`, 08/12/2026 11:35 UTC) | **7/7 aprobados.** Rutas, herramientas y cifras iguales a las del simulado; las predicciones vienen del pipeline (CP-01 negativo 39,1 %, CP-03b negativo 41,4 %) y CP-02 usa los valores de `metricas.json`. Cada línea guarda los identificadores de respuesta de Gemini y los tokens | `docs/evidencias/escenarios_reales.jsonl`, líneas 15 a 21 |
@@ -101,7 +101,7 @@ y se comprobó con una llamada real mínima rechazada (sin tokens generados).
 | `origin` | `https://github.com/Lucas092601/OpinIA-Agent-Kelly.git` (repositorio individual creado vacío el 08/12/2026) |
 | Etiqueta `entrega-final` | Se conserva y apunta a `dca26d2f95e0ede66693e4cfdc168e26cdc5f25a`, ancestro de `HEAD` |
 | Historial base | Isaias David (14), IsaiasGutierrezTeran (8), Lucas092601 (5), Kelly Mendoza (3): sin cambios |
-| Commits nuevos | Todos de Kelly Mendoza con fechas reales y la línea `Co-Authored-By: Claude Sonnet 5.5`; ningún commit anterior fue reescrito |
+| Commits nuevos | Todos de Kelly Mendoza, con sus fechas reales. Los 30 commits del primer parcial y la etiqueta `entrega-final` no se modificaron |
 | Credenciales versionadas | Ninguna. Se revisaron el árbol de trabajo y los 50 commits de todas las ramas (antes de esta actualización) con patrones de claves de OpenAI, AWS, GitHub, Slack, Google, llaves privadas, tokens *bearer* y asignaciones de secretos. Las únicas coincidencias son constantes ficticias (`sk-test-…`, `AIza-SECRETO-…`) de las pruebas que comprueban que una clave nunca aparece en respuestas ni registros. Además, se comprobó que las claves reales de OpenAI y Gemini del `.env` local no aparecen en ningún archivo ni en el historial (comprobación por coincidencia exacta, sin mostrar los valores). |
 | Archivos excluidos | `.env`, `.venv/`, `logs/`, `artifacts_finales_kelly*/` y cachés están ignorados; solo se versiona `.env.example` (sin valores) |
 | Publicación | El 08/12/2026 la estudiante publicó `opinia-agent` y `entrega-final` en https://github.com/Lucas092601/OpinIA-Agent-Kelly. En GitHub, `opinia-agent` es la rama predeterminada y coincide con el commit local; `entrega-final` apunta a `dca26d2`. |

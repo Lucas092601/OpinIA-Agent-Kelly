@@ -84,7 +84,7 @@ consulta de métricas tardó 55,8 s por la latencia del plan gratuito.
 
 Resultado (08/12/2026): **162 aprobadas** en la carpeta de trabajo (138 antes de la corrección de `llm_sin_credito`, 140
 antes de agregar Gemini y Ollama) y
-**136 aprobadas, 2 omitidas** en un clon limpio del commit `ea7f74f`; ambas pruebas JavaScript OK. Evidencias: `docs/evidencias/pytest-final.txt`, `pruebas-js.txt` e
+**136 aprobadas, 2 omitidas** en un clon limpio del commit `a067a56`; ambas pruebas JavaScript OK. Evidencias: `docs/evidencias/pytest-final.txt`, `pruebas-js.txt` e
 `instalacion-limpia.md`; resumen en la sección 4 de `docs/auditoria_final.md`.
 
 ## 3. Pruebas de seguridad y robustez

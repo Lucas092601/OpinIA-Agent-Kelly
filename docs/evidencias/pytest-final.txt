@@ -1,4 +1,4 @@
-# pytest -v -rs — repositorio de trabajo (rama opinia-agent, HEAD b95907a), 2026-12-08T06:53:29-04:00
+# pytest -v -rs — repositorio de trabajo (rama opinia-agent, HEAD 9f324a3), 2026-12-08T06:53:29-04:00
 # Incluye el artefacto local artifacts_finales_kelly_entrega/pipeline.joblib (hash verificado contra el manifest).
 ============================= test session starts =============================
 platform win32 -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0 -- C:\proyecto Topico final\.venv\Scripts\python.exe

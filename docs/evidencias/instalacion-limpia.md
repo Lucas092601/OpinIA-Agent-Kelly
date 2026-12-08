@@ -6,7 +6,7 @@ usar archivos de la carpeta de trabajo (sin `.env`, sin `logs/`, sin artefactos 
 | Paso | Resultado |
 |---|---|
 | Origen del clon | Repositorio local `C:\proyecto Topico final` (la rama `opinia-agent` aún no está publicada), clonado en una carpeta temporal nueva |
-| Rama y commit | `opinia-agent`, HEAD `ea7f74f` |
+| Rama y commit | `opinia-agent`, HEAD `a067a56` |
 | Archivos ignorados | El clon no contiene `.env`, `.venv`, `logs/` ni `artifacts_finales_kelly_entrega/` |
 | `py -3.15 -m venv .venv` | Python 3.15.2 |
 | `pip install --upgrade pip` | exit 0 |

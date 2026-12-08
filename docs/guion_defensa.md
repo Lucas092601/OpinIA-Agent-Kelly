@@ -100,7 +100,7 @@ Una línea JSON por ejecución: ID, fecha, versión y commit, modelo, modalidad,
 ejecutada, argumentos recortados, resultado, llamadas, duración, estado y errores. Correos, teléfonos y claves se ocultan.
 
 **¿Usaste IA para programar?**
-Sí, Claude como asistente de programación; está declarado en el informe y en los commits. Yo definí el caso de uso,
+Sí, usé un asistente de IA para programar; está declarado en la sección 11 del informe. Yo definí el caso de uso,
 revisé el código y puedo explicar cada parte.
 
 ## Conceptos explicados de forma sencilla

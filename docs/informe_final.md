@@ -223,7 +223,7 @@ el LLM simulado y con Gemini real (7/7), y la evidencia de ambas ejecuciones est
 - **Desarrollo:** el código del agente, las pruebas, el script de escenarios y esta documentación del segundo
   parcial se elaboraron con asistencia de **Claude (Anthropic)** en Claude Code. Los requisitos, el alcance, las
   decisiones (trabajar sobre el primer parcial y no usar el agente del otro integrante) y la revisión final son
-  responsabilidad de la estudiante. Los commits llevan la línea `Co-Authored-By: Claude`.
+  responsabilidad de la estudiante.
 - **Ejecución:** el agente usa un modelo de lenguaje configurable (Gemini en su plan gratuito por defecto, OpenAI u
   Ollama) como componente del sistema para enrutar y redactar.
 - El trabajo del primer parcial conserva la autoría registrada en Git y en `CONTRIBUCIONES.md`.
